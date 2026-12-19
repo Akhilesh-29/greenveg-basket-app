@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import AccountTab from './components/AccountTab';
+import AddressFormModal from './components/AddressFormModal';
 import AppHeader from './components/AppHeader';
 import BottomNav from './components/BottomNav';
 import CategoriesTab from './components/CategoriesTab';
@@ -6,12 +8,17 @@ import FloatingCartBar from './components/FloatingCartBar';
 import HomeTab from './components/HomeTab';
 import OfflineBanner from './components/OfflineBanner';
 import OrderBasket from './components/OrderBasket';
-import StoreTab from './components/StoreTab';
 import offersData from './data/offers.json';
 import productsData from './data/products.json';
 import { translations } from './i18n/translations';
 import { initAnalytics, trackEvent } from './utils/analytics';
 import { initCapacitor } from './utils/capacitor';
+import {
+  loadOrderHistory,
+  loadProfile,
+  saveOrderToHistory,
+  saveProfile,
+} from './utils/profile';
 import {
   fetchSanityCategories,
   fetchSanityOffers,
@@ -52,6 +59,11 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('home');
   const [activeCategory, setActiveCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
+
+  const [profile, setProfile] = useState(() => loadProfile());
+  const [orderHistory, setOrderHistory] = useState(() => loadOrderHistory());
+  const [addressModalOpen, setAddressModalOpen] = useState(false);
+  const [editingAddress, setEditingAddress] = useState(null);
 
   const initialCache = useMemo(() => loadSanityCache(), []);
   const [products, setProducts] = useState(initialCache.products || productsData);
@@ -118,6 +130,91 @@ export default function App() {
     return [...base, ...Array.from(new Set(extra))];
   }, [products, sanityCategories]);
 
+  const activeAddress = useMemo(() => {
+    if (!profile.addresses.length) return null;
+    return (
+      profile.addresses.find((a) => a.id === profile.defaultAddressId) ||
+      profile.addresses[0]
+    );
+  }, [profile]);
+
+  const updateAndPersistProfile = (updater) => {
+    setProfile((prev) => {
+      const next = typeof updater === 'function' ? updater(prev) : { ...prev, ...updater };
+      saveProfile(next);
+      return next;
+    });
+  };
+
+  const handleSaveAddress = (addressObj) => {
+    updateAndPersistProfile((prev) => {
+      const exists = prev.addresses.some((a) => a.id === addressObj.id);
+      const nextAddresses = exists
+        ? prev.addresses.map((a) => (a.id === addressObj.id ? addressObj : a))
+        : [...prev.addresses, addressObj];
+      return {
+        ...prev,
+        addresses: nextAddresses,
+        defaultAddressId: addressObj.id,
+      };
+    });
+    setAddressModalOpen(false);
+    setEditingAddress(null);
+  };
+
+  const handleDeleteAddress = (addressId) => {
+    updateAndPersistProfile((prev) => {
+      const nextAddresses = prev.addresses.filter((a) => a.id !== addressId);
+      const nextDefault =
+        prev.defaultAddressId === addressId
+          ? nextAddresses[0]?.id || null
+          : prev.defaultAddressId;
+      return {
+        ...prev,
+        addresses: nextAddresses,
+        defaultAddressId: nextDefault,
+      };
+    });
+  };
+
+  const handleSelectDefaultAddress = (addressId) => {
+    updateAndPersistProfile({ defaultAddressId: addressId });
+  };
+
+  const handleOrderComplete = (orderData) => {
+    const nextHistory = saveOrderToHistory({
+      orderId: orderData.orderId,
+      createdAt: orderData.createdAt,
+      items: orderData.items,
+      subtotal: orderData.subtotal,
+      deliveryFee: orderData.deliveryFee,
+      estimatedTotal: orderData.estimatedTotal,
+      fulfillmentType: orderData.fulfillmentType,
+      addressText: orderData.addressText,
+    });
+    setOrderHistory(nextHistory);
+
+    if (orderData.customerName || orderData.customerPhone) {
+      updateAndPersistProfile((prev) => ({
+        ...prev,
+        name: orderData.customerName || prev.name,
+        phone: orderData.customerPhone || prev.phone,
+      }));
+    }
+  };
+
+  const handleReorder = (pastItems) => {
+    const reordered = pastItems.map((item) => {
+      const liveMatch = products.find((p) => p.id === item.id);
+      return liveMatch
+        ? { ...liveMatch, quantity: item.quantity }
+        : { ...item };
+    });
+    setBasket(reordered);
+    setActiveTab('basket');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+
   const handleAddToBasket = (product) => {
     setBasket((prev) => {
       const existing = prev.find((item) => item.id === product.id);
@@ -173,6 +270,12 @@ export default function App() {
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
         showSearch={activeTab === 'home' || activeTab === 'categories'}
+        activeAddress={activeAddress}
+        onOpenAddress={() => {
+          setEditingAddress(null);
+          setAddressModalOpen(true);
+        }}
+        onOpenAccount={() => handleChangeTab('account')}
       />
 
       <main>
@@ -213,12 +316,37 @@ export default function App() {
               onRemove={handleRemoveItem}
               onClear={handleClearBasket}
               onBrowseProducts={() => handleChangeTab('home')}
+              profile={profile}
+              activeAddress={activeAddress}
+              onSelectAddress={handleSelectDefaultAddress}
+              onOpenAddressModal={() => {
+                setEditingAddress(null);
+                setAddressModalOpen(true);
+              }}
+              onOrderComplete={handleOrderComplete}
               t={t}
             />
           </div>
         )}
 
-        {activeTab === 'store' && <StoreTab />}
+        {activeTab === 'account' && (
+          <AccountTab
+            profile={profile}
+            onUpdateProfile={updateAndPersistProfile}
+            onAddAddress={() => {
+              setEditingAddress(null);
+              setAddressModalOpen(true);
+            }}
+            onEditAddress={(addr) => {
+              setEditingAddress(addr);
+              setAddressModalOpen(true);
+            }}
+            onDeleteAddress={handleDeleteAddress}
+            onSelectDefaultAddress={handleSelectDefaultAddress}
+            orderHistory={orderHistory}
+            onReorder={handleReorder}
+          />
+        )}
       </main>
 
       {activeTab !== 'basket' && (
@@ -234,6 +362,17 @@ export default function App() {
         onChangeTab={handleChangeTab}
         basketCount={basketCount}
       />
+
+      {addressModalOpen && (
+        <AddressFormModal
+          initialAddress={editingAddress}
+          onSave={handleSaveAddress}
+          onClose={() => {
+            setAddressModalOpen(false);
+            setEditingAddress(null);
+          }}
+        />
+      )}
     </div>
   );
 }

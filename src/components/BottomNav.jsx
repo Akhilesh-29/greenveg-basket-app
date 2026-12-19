@@ -1,10 +1,10 @@
-import { Home, LayoutGrid, ShoppingBasket, Store } from 'lucide-react';
+import { Home, LayoutGrid, ShoppingBasket, User } from 'lucide-react';
 
 const NAV_ITEMS = [
   { id: 'home', label: 'Home', Icon: Home },
   { id: 'categories', label: 'Categories', Icon: LayoutGrid },
   { id: 'basket', label: 'Basket', Icon: ShoppingBasket },
-  { id: 'store', label: 'Store', Icon: Store },
+  { id: 'account', label: 'Account', Icon: User },
 ];
 
 /**

@@ -20,6 +20,7 @@ import {
   generateOrderId,
   getQuickOrderMessage,
 } from '../utils/whatsapp';
+import { formatAddressText } from '../utils/profile';
 import { trackEvent } from '../utils/analytics';
 
 const STORAGE_KEY = 'greenveg_customer_details';
@@ -46,19 +47,40 @@ export default function OrderBasket({
   onRemove,
   onClear,
   onBrowseProducts,
+  profile,
+  activeAddress,
+  onSelectAddress,
+  onOpenAddressModal,
+  onOrderComplete,
   t,
 }) {
   const saved = loadSavedCustomer();
   const [fulfillmentType, setFulfillmentType] = useState('delivery');
-  const [customerName, setCustomerName] = useState(saved.name || '');
-  const [customerPhone, setCustomerPhone] = useState(saved.phone || '');
-  const [customerAddress, setCustomerAddress] = useState(saved.address || '');
+  const [customerName, setCustomerName] = useState(profile?.name || saved.name || '');
+  const [customerPhone, setCustomerPhone] = useState(profile?.phone || saved.phone || '');
+  const [customerAddress, setCustomerAddress] = useState(
+    formatAddressText(activeAddress) || saved.address || ''
+  );
+  const [mapPin, setMapPin] = useState(activeAddress?.mapPin || '');
   const [preferredSlot, setPreferredSlot] = useState('');
   const [notes, setNotes] = useState('');
   const [errors, setErrors] = useState({});
   const [copied, setCopied] = useState(false);
   const [orderId, setOrderId] = useState(() => generateOrderId());
   const [orderSubmitted, setOrderSubmitted] = useState(false);
+
+  useEffect(() => {
+    if (profile?.name && !customerName) setCustomerName(profile.name);
+    if (profile?.phone && !customerPhone) setCustomerPhone(profile.phone);
+  }, [profile?.name, profile?.phone]);
+
+  useEffect(() => {
+    if (activeAddress) {
+      setCustomerAddress(formatAddressText(activeAddress));
+      setMapPin(activeAddress.mapPin || '');
+      setErrors((prev) => ({ ...prev, address: undefined }));
+    }
+  }, [activeAddress]);
 
   const slotOptions =
     fulfillmentType === 'delivery' ? config.timings.deliverySlots : PICKUP_SLOTS;
@@ -98,6 +120,7 @@ export default function OrderBasket({
     customerName,
     customerPhone,
     customerAddress,
+    mapPin,
     preferredSlot,
     notes,
   });
@@ -127,6 +150,18 @@ export default function OrderBasket({
       return;
     }
     setOrderSubmitted(true);
+    onOrderComplete?.({
+      orderId,
+      createdAt: new Date().toISOString(),
+      items: basket,
+      subtotal,
+      deliveryFee,
+      estimatedTotal,
+      fulfillmentType,
+      customerName: customerName.trim(),
+      customerPhone: customerPhone.trim(),
+      addressText: customerAddress.trim(),
+    });
     trackEvent('whatsapp_order_send', {
       order_id: orderId,
       item_count: basket.length,
@@ -513,12 +548,47 @@ export default function OrderBasket({
 
                   {fulfillmentType === 'delivery' ? (
                     <div>
-                      <label
-                        htmlFor="customer-address"
-                        className="block text-xs font-semibold text-gray-700"
-                      >
-                        Delivery Address &amp; Landmark <span className="text-red-600">*</span>
-                      </label>
+                      <div className="flex items-center justify-between gap-2">
+                        <label
+                          htmlFor="customer-address"
+                          className="block text-xs font-semibold text-gray-700"
+                        >
+                          Delivery Address &amp; Landmark <span className="text-red-600">*</span>
+                        </label>
+                        {onOpenAddressModal && (
+                          <button
+                            type="button"
+                            onClick={onOpenAddressModal}
+                            className="text-[11px] font-bold text-[#1B7F3B] hover:underline"
+                          >
+                            + Add New
+                          </button>
+                        )}
+                      </div>
+
+                      {profile?.addresses?.length > 0 && (
+                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                          {profile.addresses.map((addr) => {
+                            const selected = activeAddress?.id === addr.id;
+                            return (
+                              <button
+                                key={addr.id}
+                                type="button"
+                                onClick={() => onSelectAddress?.(addr.id)}
+                                className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                                  selected
+                                    ? 'bg-[#1B7F3B] text-white'
+                                    : 'border border-gray-200 bg-white text-gray-700'
+                                }`}
+                              >
+                                {addr.label}
+                                {addr.mapPin ? ' 📍' : ''}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+
                       <textarea
                         id="customer-address"
                         rows={2}

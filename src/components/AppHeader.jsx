@@ -1,11 +1,12 @@
-import { Globe, MapPin, MessageCircle, Search, X, Zap } from 'lucide-react';
+import { ChevronDown, Globe, MapPin, MessageCircle, Search, User, X, Zap } from 'lucide-react';
 import config from '../config';
+import { formatAddressText } from '../utils/profile';
 import { buildWhatsAppUrl, getQuickOrderMessage } from '../utils/whatsapp';
 import { trackEvent } from '../utils/analytics';
 
 /**
- * Zepto/Blinkit-style compact sticky app header with delivery badge,
- * store location, language switcher, and instant search bar.
+ * Zepto/Blinkit-style compact sticky app header with delivery address pill,
+ * language switcher, profile shortcut, and instant search bar.
  */
 export default function AppHeader({
   lang,
@@ -14,13 +15,20 @@ export default function AppHeader({
   setSearchQuery,
   showSearch = true,
   onSearchFocus,
+  activeAddress,
+  onOpenAddress,
+  onOpenAccount,
 }) {
+  const addressPreview = activeAddress
+    ? `${activeAddress.label}: ${formatAddressText(activeAddress)}`
+    : `Tap to set delivery address (${config.address.city})`;
+
   return (
     <header className="sticky top-0 z-40 bg-gradient-to-b from-[#1B7F3B] to-[#166B31] px-4 pt-3 pb-3 text-white shadow-sm">
       <div className="mx-auto max-w-4xl">
-        {/* Top Row: Delivery Promise + Location + Actions */}
+        {/* Top Row: Delivery Promise + Address + Actions */}
         <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">
               <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-extrabold tracking-wide text-[#143D22] uppercase">
                 <Zap className="h-3 w-3 fill-current" aria-hidden="true" />
@@ -30,12 +38,16 @@ export default function AppHeader({
                 {config.businessName}
               </span>
             </div>
-            <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-white/85">
+
+            <button
+              type="button"
+              onClick={onOpenAddress}
+              className="mt-0.5 flex max-w-full items-center gap-1 text-left text-xs text-white/90 active:opacity-75"
+            >
               <MapPin className="h-3 w-3 shrink-0 text-amber-300" aria-hidden="true" />
-              <span className="truncate">
-                {config.address.line2}, {config.address.city}
-              </span>
-            </p>
+              <span className="truncate font-medium">{addressPreview}</span>
+              <ChevronDown className="h-3 w-3 shrink-0 text-white/75" aria-hidden="true" />
+            </button>
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
@@ -47,6 +59,15 @@ export default function AppHeader({
             >
               <Globe className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{lang === 'en' ? 'EN' : 'ಕನ್ನಡ'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenAccount}
+              aria-label="Open profile and saved addresses"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-xs transition active:scale-95"
+            >
+              <User className="h-4 w-4" aria-hidden="true" />
             </button>
 
             <a

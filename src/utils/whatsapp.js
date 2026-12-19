@@ -49,6 +49,7 @@ export function formatBasketWhatsAppMessage({
   customerName,
   customerPhone,
   customerAddress,
+  mapPin,
   preferredSlot,
   notes,
 }) {
@@ -92,6 +93,9 @@ export function formatBasketWhatsAppMessage({
     lines.push(
       `*Address:* ${customerAddress.trim() || '[Please enter your delivery address]'}`
     );
+    if (mapPin && mapPin.trim()) {
+      lines.push(`*Google Maps Pin:* ${mapPin.trim()}`);
+    }
   } else {
     lines.push(`*Pickup Location:* ${config.address.full}`);
   }
