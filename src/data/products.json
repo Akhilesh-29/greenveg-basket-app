@@ -1,0 +1,192 @@
+[
+  {
+    "id": "fruit-apple",
+    "name": "Royal Gala Apples",
+    "category": "Fruits",
+    "unit": "1 kg",
+    "price": 160,
+    "inStock": true,
+    "badge": "Best Seller",
+    "image": "/images/products/apple.svg"
+  },
+  {
+    "id": "fruit-banana",
+    "name": "Yelakki Bananas",
+    "category": "Fruits",
+    "unit": "1 dozen",
+    "price": 75,
+    "inStock": true,
+    "badge": "Farm Fresh",
+    "image": "/images/products/banana.svg"
+  },
+  {
+    "id": "fruit-pomegranate",
+    "name": "Bhagwa Pomegranate",
+    "category": "Fruits",
+    "unit": "1 kg",
+    "price": 145,
+    "inStock": true,
+    "badge": null,
+    "image": "/images/products/pomegranate.svg"
+  },
+  {
+    "id": "fruit-papaya",
+    "name": "Ripe Papaya",
+    "category": "Fruits",
+    "unit": "1 piece (~1 kg)",
+    "price": 55,
+    "inStock": false,
+    "badge": null,
+    "image": "/images/products/papaya.svg"
+  },
+  {
+    "id": "veg-tomato",
+    "name": "Nati Tomatoes",
+    "category": "Vegetables",
+    "unit": "1 kg",
+    "price": 38,
+    "inStock": true,
+    "badge": "Daily Essential",
+    "image": "/images/products/tomato.svg"
+  },
+  {
+    "id": "veg-onion",
+    "name": "Red Onions",
+    "category": "Vegetables",
+    "unit": "1 kg",
+    "price": 42,
+    "inStock": true,
+    "badge": null,
+    "image": "/images/products/onion.svg"
+  },
+  {
+    "id": "veg-potato",
+    "name": "Fresh Potatoes",
+    "category": "Vegetables",
+    "unit": "1 kg",
+    "price": 36,
+    "inStock": true,
+    "badge": null,
+    "image": "/images/products/potato.svg"
+  },
+  {
+    "id": "veg-carrot",
+    "name": "Ooty Carrots",
+    "category": "Vegetables",
+    "unit": "500 g",
+    "price": 35,
+    "inStock": true,
+    "badge": "Crisp & Sweet",
+    "image": "/images/products/carrot.svg"
+  },
+  {
+    "id": "veg-beans",
+    "name": "French Beans",
+    "category": "Vegetables",
+    "unit": "500 g",
+    "price": 44,
+    "inStock": true,
+    "badge": null,
+    "image": "/images/products/beans.svg"
+  },
+  {
+    "id": "leafy-palak",
+    "name": "Fresh Palak (Spinach)",
+    "category": "Leafy Greens",
+    "unit": "1 bunch",
+    "price": 25,
+    "inStock": true,
+    "badge": "Morning Pick",
+    "image": "/images/products/palak.svg"
+  },
+  {
+    "id": "leafy-coriander",
+    "name": "Coriander Leaves",
+    "category": "Leafy Greens",
+    "unit": "1 bunch",
+    "price": 18,
+    "inStock": true,
+    "badge": null,
+    "image": "/images/products/coriander.svg"
+  },
+  {
+    "id": "leafy-methi",
+    "name": "Methi (Fenugreek)",
+    "category": "Leafy Greens",
+    "unit": "1 bunch",
+    "price": 24,
+    "inStock": true,
+    "badge": null,
+    "image": "/images/products/methi.svg"
+  },
+  {
+    "id": "leafy-mint",
+    "name": "Pudina (Mint)",
+    "category": "Leafy Greens",
+    "unit": "1 bunch",
+    "price": 15,
+    "inStock": false,
+    "badge": null,
+    "image": "/images/products/mint.svg"
+  },
+  {
+    "id": "dairy-milk",
+    "name": "Nandini Toned Milk",
+    "category": "Dairy and Staples",
+    "unit": "1 litre pack",
+    "price": 48,
+    "inStock": true,
+    "badge": "Daily Fresh",
+    "image": "/images/products/milk.svg"
+  },
+  {
+    "id": "dairy-curd",
+    "name": "Thick Fresh Curd",
+    "category": "Dairy and Staples",
+    "unit": "500 g pack",
+    "price": 36,
+    "inStock": true,
+    "badge": null,
+    "image": "/images/products/curd.svg"
+  },
+  {
+    "id": "staple-paneer",
+    "name": "Soft Malai Paneer",
+    "category": "Dairy and Staples",
+    "unit": "200 g pack",
+    "price": 92,
+    "inStock": true,
+    "badge": "Fresh Batch",
+    "image": "/images/products/paneer.svg"
+  },
+  {
+    "id": "home-eggs",
+    "name": "Farm Fresh Brown Eggs",
+    "category": "Home Essentials",
+    "unit": "12 pcs (dozen)",
+    "price": 96,
+    "inStock": true,
+    "badge": null,
+    "image": "/images/products/eggs.svg"
+  },
+  {
+    "id": "home-bread",
+    "name": "Whole Wheat Bread",
+    "category": "Home Essentials",
+    "unit": "400 g loaf",
+    "price": 50,
+    "inStock": true,
+    "badge": null,
+    "image": "/images/products/bread.svg"
+  },
+  {
+    "id": "home-coconut",
+    "name": "Tender Coconut",
+    "category": "Home Essentials",
+    "unit": "1 piece",
+    "price": 45,
+    "inStock": true,
+    "badge": "Hydrating",
+    "image": "/images/products/coconut.svg"
+  }
+]

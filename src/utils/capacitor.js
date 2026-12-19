@@ -1,0 +1,75 @@
+import { Capacitor } from '@capacitor/core';
+import { SplashScreen } from '@capacitor/splash-screen';
+import { StatusBar, Style } from '@capacitor/status-bar';
+
+const NATIVE_SCHEME_PREFIXES = ['tel:', 'mailto:', 'sms:', 'geo:', 'whatsapp:'];
+
+/**
+ * Determines whether a URL should be handed off to a native app / system browser
+ * rather than loaded inside the Capacitor WebView.
+ */
+function isExternalNativeUrl(href) {
+  if (!href || href.startsWith('#')) return false;
+
+  const lower = href.toLowerCase();
+  if (NATIVE_SCHEME_PREFIXES.some((prefix) => lower.startsWith(prefix))) {
+    return true;
+  }
+
+  if (lower.startsWith('http://') || lower.startsWith('https://')) {
+    try {
+      const targetUrl = new URL(href);
+      return targetUrl.origin !== window.location.origin;
+    } catch {
+      return false;
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Opens an external URL in the native Android/iOS app (WhatsApp, Phone, Maps, or Browser).
+ */
+export function openExternalUrl(href) {
+  if (!href) return;
+  const lower = href.toLowerCase();
+
+  if (NATIVE_SCHEME_PREFIXES.some((prefix) => lower.startsWith(prefix))) {
+    window.location.href = href;
+    return;
+  }
+
+  window.open(href, '_system', 'noopener,noreferrer');
+}
+
+/**
+ * Initializes Capacitor native integrations (StatusBar, SplashScreen, external link routing).
+ * Safe to call on web — no-ops when not running inside a native container.
+ * Returns a cleanup function.
+ */
+export function initCapacitor() {
+  if (!Capacitor.isNativePlatform()) {
+    return () => {};
+  }
+
+  StatusBar.setBackgroundColor({ color: '#1B7F3B' }).catch(() => {});
+  StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
+  SplashScreen.hide().catch(() => {});
+
+  const handleDocumentClick = (event) => {
+    const anchor = event.target?.closest?.('a[href]');
+    if (!anchor) return;
+
+    const href = anchor.getAttribute('href');
+    if (!isExternalNativeUrl(href)) return;
+
+    event.preventDefault();
+    openExternalUrl(href);
+  };
+
+  document.addEventListener('click', handleDocumentClick, true);
+  return () => {
+    document.removeEventListener('click', handleDocumentClick, true);
+  };
+}

@@ -1,0 +1,88 @@
+/**
+ * GREENVEG BASKET — Store Configuration
+ * -------------------------------------
+ * Edit this file to update your business name, WhatsApp number, address,
+ * store timings, delivery areas, charges, and analytics ID without touching
+ * any React components.
+ */
+
+const config = {
+  // Business Identity
+  businessName: 'GREENVEG BASKET',
+  tagline: 'Farm-Fresh Produce & Daily Essentials',
+  currencySymbol: '₹',
+
+  // WhatsApp Business Number (country code + number, NO '+' or spaces)
+  // Example for India: '919876543210'
+  whatsappNumber: '919916397388',
+
+  // Display phone number for calling / footer
+  phoneDisplay: '+91 XXXXX XXXXX',
+  phoneHref: 'tel:+91XXXXXXXXX',
+  email: 'hello@greenvegbasket.in',
+
+  // Store Address & Pickup Info
+  address: {
+    line1: 'Shop 12, Green Market Road',
+    line2: 'Near Lotus Circle, Indiranagar',
+    city: 'Bengaluru',
+    state: 'Karnataka',
+    pincode: '560038',
+    full: 'Shop 12, Green Market Road, Near Lotus Circle, Indiranagar, Bengaluru - 560038',
+  },
+
+  // Google Maps Embed URL (Replace with your actual Google Maps Share -> Embed HTML src)
+  googleMapsEmbedUrl:
+    'https://www.google.com/maps?q=Indiranagar,Bengaluru,Karnataka&output=embed',
+  googleMapsLink: 'https://maps.google.com/?q=Indiranagar,Bengaluru,Karnataka',
+
+  // Store & Delivery Timings
+  timings: {
+    storeHours: '7:00 AM – 9:00 PM (Open All 7 Days)',
+    pickupHours: '7:30 AM – 8:45 PM',
+    deliverySlots: [
+      'Morning Slot: 7:30 AM – 10:30 AM',
+      'Afternoon Slot: 12:00 PM – 3:00 PM',
+      'Evening Slot: 5:00 PM – 8:30 PM',
+    ],
+    sameDayCutoff: 'Order before 7:30 PM for same-day delivery',
+  },
+
+  // Delivery Areas (neighborhoods / pin codes you serve)
+  deliveryAreas: [
+    'Indiranagar',
+    'HAL 2nd & 3rd Stage',
+    'Domlur',
+    'Jeevan Bima Nagar',
+    'Ulsoor',
+    'CV Raman Nagar',
+    'Koramangala (1st–4th Block)',
+  ],
+
+  // Pricing & Order Rules
+  deliveryCharge: 25, // Flat delivery fee in ₹
+  freeDeliveryThreshold: 399, // Free delivery on orders ≥ ₹399
+  minimumOrder: 149, // Minimum order value for home delivery in ₹
+
+  // Today's Availability Note (shown above the product grid)
+  todaysAvailabilityNote:
+    "Today's availability: Fresh morning stock arrived at 6:30 AM. Leafy greens and seasonal fruits are limited — order early!",
+
+  // Social Links (set to '' to hide any link)
+  socialLinks: {
+    instagram: 'https://instagram.com/',
+    facebook: 'https://facebook.com/',
+  },
+
+  // Google Analytics Measurement ID (e.g. 'G-XXXXXXXXXX'). Leave empty to disable.
+  googleAnalyticsId: 'G-8VTCRKB7ZP',
+
+  // Sanity CMS (used for live products, prices, stock, images & Today's Offers)
+  sanity: {
+    projectId: 'd82anw31',
+    dataset: 'production',
+    apiVersion: '2024-01-01',
+  },
+};
+
+export default config;

@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --color-brand: #1B7F3B;
+  --color-brand-dark: #14632D;
+  --color-brand-light: #E8F5EC;
+  --color-accent: #F59E0B;
+  --color-accent-warm: #EA580C;
+  --color-surface: #FAFAF7;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-padding-top: 5rem;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-heading);
+  }
+}

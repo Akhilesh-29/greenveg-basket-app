@@ -1,0 +1,16 @@
+[
+  {
+    "id": "offer-1",
+    "badge": "TODAY'S SPECIAL",
+    "title": "Free Home Delivery on orders above ₹399",
+    "subtitle": "Order fresh produce before 7:30 PM for same-day doorstep delivery.",
+    "highlight": "Code: Not needed — applied automatically"
+  },
+  {
+    "id": "offer-2",
+    "badge": "COMBO DEAL",
+    "title": "Daily Sabzi Basket (5 kg Mixed Veggies) at ₹229",
+    "subtitle": "Tomato, Onion, Potato (1 kg each) + Carrot & Beans (500 g each) + Free Coriander.",
+    "highlight": "Save ₹45 today"
+  }
+]

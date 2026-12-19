@@ -1,0 +1,21 @@
+{
+  "appId": "com.greenvegbasket.app",
+  "appName": "GREENVEG BASKET",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1800,
+      "launchAutoHide": true,
+      "backgroundColor": "#1B7F3B",
+      "androidSplashResourceName": "splash",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#1B7F3B"
+    }
+  }
+}
