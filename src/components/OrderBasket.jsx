@@ -45,6 +45,7 @@ export default function OrderBasket({
   onUpdateQty,
   onRemove,
   onClear,
+  onBrowseProducts,
   t,
 }) {
   const saved = loadSavedCustomer();
@@ -196,12 +197,22 @@ export default function OrderBasket({
                 {t.basket.emptyDesc}
               </p>
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-                <a
-                  href="#products"
-                  className="inline-flex min-h-[44px] items-center rounded-xl border border-[#1B7F3B]/30 bg-[#E8F5EC] px-5 py-2.5 text-sm font-semibold text-[#1B7F3B] hover:bg-[#1B7F3B]/15"
-                >
-                  Browse Products
-                </a>
+                {onBrowseProducts ? (
+                  <button
+                    type="button"
+                    onClick={onBrowseProducts}
+                    className="inline-flex min-h-[44px] items-center rounded-xl border border-[#1B7F3B]/30 bg-[#E8F5EC] px-5 py-2.5 text-sm font-semibold text-[#1B7F3B] hover:bg-[#1B7F3B]/15"
+                  >
+                    Browse Products
+                  </button>
+                ) : (
+                  <a
+                    href="#products"
+                    className="inline-flex min-h-[44px] items-center rounded-xl border border-[#1B7F3B]/30 bg-[#E8F5EC] px-5 py-2.5 text-sm font-semibold text-[#1B7F3B] hover:bg-[#1B7F3B]/15"
+                  >
+                    Browse Products
+                  </a>
+                )}
                 <a
                   href={buildWhatsAppUrl(getQuickOrderMessage())}
                   target="_blank"

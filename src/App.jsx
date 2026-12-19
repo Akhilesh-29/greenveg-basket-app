@@ -1,31 +1,76 @@
-import { useEffect, useState } from 'react';
-import Header from './components/Header';
-import Hero from './components/Hero';
-import HowToOrder from './components/HowToOrder';
-import ProductsSection from './components/ProductsSection';
-import OrderBasket from './components/OrderBasket';
-import DeliveryPickup from './components/DeliveryPickup';
-import WhyChooseUs from './components/WhyChooseUs';
-import TodaysOffers from './components/TodaysOffers';
-import Testimonials from './components/Testimonials';
-import FaqSection from './components/FaqSection';
-import Footer from './components/Footer';
-import FloatingWhatsApp from './components/FloatingWhatsApp';
+import { useEffect, useMemo, useState } from 'react';
+import AppHeader from './components/AppHeader';
+import BottomNav from './components/BottomNav';
+import CategoriesTab from './components/CategoriesTab';
+import FloatingCartBar from './components/FloatingCartBar';
+import HomeTab from './components/HomeTab';
 import OfflineBanner from './components/OfflineBanner';
+import OrderBasket from './components/OrderBasket';
+import StoreTab from './components/StoreTab';
+import offersData from './data/offers.json';
+import productsData from './data/products.json';
 import { translations } from './i18n/translations';
 import { initAnalytics, trackEvent } from './utils/analytics';
 import { initCapacitor } from './utils/capacitor';
+import {
+  fetchSanityCategories,
+  fetchSanityOffers,
+  fetchSanityProducts,
+} from './utils/sanity';
+
+const DEFAULT_CATEGORIES = [
+  'All',
+  'Fruits',
+  'Vegetables',
+  'Leafy Greens',
+  'Dairy and Staples',
+  'Home Essentials',
+];
 
 export default function App() {
   const [basket, setBasket] = useState([]);
   const [lang, setLang] = useState('en');
+  const [activeTab, setActiveTab] = useState('home');
+  const [activeCategory, setActiveCategory] = useState('All');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const [products, setProducts] = useState(productsData);
+  const [sanityCategories, setSanityCategories] = useState(null);
+  const [offers, setOffers] = useState(offersData);
 
   useEffect(() => {
     initAnalytics();
-    return initCapacitor();
+    const cleanupCapacitor = initCapacitor();
+
+    let cancelled = false;
+    Promise.all([
+      fetchSanityProducts().catch(() => null),
+      fetchSanityCategories().catch(() => null),
+      fetchSanityOffers().catch(() => null),
+    ]).then(([sanityItems, sanityCats, sanityOffers]) => {
+      if (cancelled) return;
+      if (sanityItems) setProducts(sanityItems);
+      if (sanityCats) setSanityCategories(sanityCats);
+      if (sanityOffers) setOffers(sanityOffers);
+    });
+
+    return () => {
+      cancelled = true;
+      cleanupCapacitor();
+    };
   }, []);
 
   const t = translations[lang] || translations.en;
+
+  const categories = useMemo(() => {
+    const base = sanityCategories
+      ? ['All', ...sanityCategories.map((c) => c.title).filter(Boolean)]
+      : DEFAULT_CATEGORIES;
+    const extra = products
+      .map((item) => item.category)
+      .filter((cat) => cat && !base.includes(cat));
+    return [...base, ...Array.from(new Set(extra))];
+  }, [products, sanityCategories]);
 
   const handleAddToBasket = (product) => {
     setBasket((prev) => {
@@ -58,60 +103,91 @@ export default function App() {
     setBasket([]);
   };
 
+  const handleChangeTab = (tab) => {
+    setActiveTab(tab);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+
+  const handleSelectCategoryFromHome = (category) => {
+    setActiveCategory(category);
+    setActiveTab('categories');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+
   const basketCount = basket.reduce((sum, item) => sum + item.quantity, 0);
+  const subtotal = basket.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
   return (
-    <div className="min-h-screen bg-[#FAFAF7] pb-16 sm:pb-0">
+    <div className="min-h-screen bg-[#FAFAF7] select-none">
       <OfflineBanner />
 
-      {/* 1. Header */}
-      <Header basketCount={basketCount} lang={lang} setLang={setLang} t={t} />
+      <AppHeader
+        lang={lang}
+        setLang={setLang}
+        searchQuery={searchQuery}
+        setSearchQuery={setSearchQuery}
+        showSearch={activeTab === 'home' || activeTab === 'categories'}
+      />
 
       <main>
-        {/* 2. Hero */}
-        <Hero t={t} />
+        {activeTab === 'home' && (
+          <HomeTab
+            products={products}
+            categories={categories}
+            offers={offers}
+            basket={basket}
+            searchQuery={searchQuery}
+            onAdd={handleAddToBasket}
+            onUpdateQty={handleUpdateQty}
+            onSelectCategory={handleSelectCategoryFromHome}
+            t={t}
+          />
+        )}
 
-        {/* 3. How to Order on WhatsApp */}
-        <HowToOrder t={t} />
+        {activeTab === 'categories' && (
+          <CategoriesTab
+            products={products}
+            categories={categories}
+            sanityCategories={sanityCategories}
+            activeCategory={activeCategory}
+            setActiveCategory={setActiveCategory}
+            searchQuery={searchQuery}
+            basket={basket}
+            onAdd={handleAddToBasket}
+            onUpdateQty={handleUpdateQty}
+            t={t}
+          />
+        )}
 
-        {/* 4. Products */}
-        <ProductsSection
-          basket={basket}
-          onAdd={handleAddToBasket}
-          onUpdateQty={handleUpdateQty}
-          t={t}
-        />
+        {activeTab === 'basket' && (
+          <div className="pb-20">
+            <OrderBasket
+              basket={basket}
+              onUpdateQty={handleUpdateQty}
+              onRemove={handleRemoveItem}
+              onClear={handleClearBasket}
+              onBrowseProducts={() => handleChangeTab('home')}
+              t={t}
+            />
+          </div>
+        )}
 
-        {/* 5. Order Basket */}
-        <OrderBasket
-          basket={basket}
-          onUpdateQty={handleUpdateQty}
-          onRemove={handleRemoveItem}
-          onClear={handleClearBasket}
-          t={t}
-        />
-
-        {/* 6. Delivery and Pickup */}
-        <DeliveryPickup />
-
-        {/* 7. Why Choose Us */}
-        <WhyChooseUs />
-
-        {/* 8. Today's Offers */}
-        <TodaysOffers />
-
-        {/* 9. Testimonials */}
-        <Testimonials />
-
-        {/* 10. FAQ */}
-        <FaqSection />
+        {activeTab === 'store' && <StoreTab />}
       </main>
 
-      {/* 11. Contact & Footer */}
-      <Footer />
+      {activeTab !== 'basket' && (
+        <FloatingCartBar
+          basketCount={basketCount}
+          subtotal={subtotal}
+          onOpenBasket={() => handleChangeTab('basket')}
+        />
+      )}
 
-      {/* Sticky Floating WhatsApp Button */}
-      <FloatingWhatsApp basketCount={basketCount} />
+      <BottomNav
+        activeTab={activeTab}
+        onChangeTab={handleChangeTab}
+        basketCount={basketCount}
+      />
     </div>
   );
 }

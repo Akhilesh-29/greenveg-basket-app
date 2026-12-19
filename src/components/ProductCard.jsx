@@ -1,0 +1,97 @@
+import { AlertCircle, Minus, Plus } from 'lucide-react';
+import config from '../config';
+
+/**
+ * Compact Zepto/Blinkit-style product card with instant ADD / quantity stepper.
+ */
+export default function ProductCard({
+  product,
+  qty,
+  onAdd,
+  onUpdateQty,
+  compact = false,
+  outOfStockLabel = 'Out of Stock',
+}) {
+  const outOfStock = !product.inStock;
+
+  return (
+    <article
+      className={`flex flex-col justify-between overflow-hidden rounded-2xl border bg-white p-2.5 transition ${
+        outOfStock
+          ? 'border-gray-200 opacity-70'
+          : 'border-gray-100 shadow-xs active:scale-[0.99]'
+      }`}
+    >
+      <div>
+        <div className="relative overflow-hidden rounded-xl bg-[#F5F7F5]">
+          <img
+            src={product.image}
+            alt={`${product.name} (${product.unit})`}
+            loading="lazy"
+            className={`w-full object-cover ${compact ? 'aspect-square' : 'aspect-[4/3]'}`}
+          />
+          {product.badge && !outOfStock && (
+            <span className="absolute top-1.5 left-1.5 rounded-md bg-[#1B7F3B] px-1.5 py-0.5 text-[9px] font-extrabold tracking-wide text-white uppercase shadow-xs">
+              {product.badge}
+            </span>
+          )}
+          {outOfStock && (
+            <span className="absolute inset-x-1.5 bottom-1.5 inline-flex items-center justify-center gap-1 rounded-md bg-gray-900/85 px-1.5 py-0.5 text-[9px] font-bold text-white uppercase">
+              <AlertCircle className="h-2.5 w-2.5" aria-hidden="true" />
+              {outOfStockLabel}
+            </span>
+          )}
+        </div>
+
+        <div className="mt-2">
+          <h3 className="line-clamp-2 font-heading text-xs leading-snug font-bold text-[#143D22] sm:text-sm">
+            {product.name}
+          </h3>
+          <p className="mt-0.5 text-[11px] font-medium text-gray-500">{product.unit}</p>
+        </div>
+      </div>
+
+      <div className="mt-2.5 flex items-center justify-between gap-1.5 pt-1">
+        <span className="font-heading text-sm font-extrabold text-[#143D22] sm:text-base">
+          {config.currencySymbol}
+          {product.price}
+        </span>
+
+        {outOfStock ? (
+          <span className="rounded-lg bg-gray-100 px-2 py-1 text-[10px] font-semibold text-gray-400">
+            Sold out
+          </span>
+        ) : qty === 0 ? (
+          <button
+            type="button"
+            onClick={() => onAdd(product)}
+            aria-label={`Add ${product.name}`}
+            className="inline-flex min-h-[32px] items-center justify-center rounded-lg border border-[#1B7F3B] bg-[#E8F5EC] px-3 py-1 text-xs font-extrabold text-[#1B7F3B] transition active:scale-95 hover:bg-[#1B7F3B] hover:text-white"
+          >
+            ADD
+          </button>
+        ) : (
+          <div className="inline-flex min-h-[32px] items-center rounded-lg bg-[#1B7F3B] text-white shadow-xs">
+            <button
+              type="button"
+              onClick={() => onUpdateQty(product.id, qty - 1)}
+              aria-label={`Decrease ${product.name} quantity`}
+              className="flex h-8 w-7 items-center justify-center rounded-l-lg active:bg-[#14632D]"
+            >
+              <Minus className="h-3.5 w-3.5" />
+            </button>
+            <span className="min-w-[18px] text-center text-xs font-extrabold">{qty}</span>
+            <button
+              type="button"
+              onClick={() => onUpdateQty(product.id, qty + 1)}
+              aria-label={`Increase ${product.name} quantity`}
+              className="flex h-8 w-7 items-center justify-center rounded-r-lg active:bg-[#14632D]"
+            >
+              <Plus className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+      </div>
+    </article>
+  );
+}

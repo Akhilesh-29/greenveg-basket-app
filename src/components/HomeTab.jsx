@@ -1,0 +1,180 @@
+import { Sparkles, Tag, ChevronRight, MessageCircle } from 'lucide-react';
+import config from '../config';
+import { buildWhatsAppUrl } from '../utils/whatsapp';
+import { trackEvent } from '../utils/analytics';
+import ProductCard from './ProductCard';
+
+const CATEGORY_EMOJI = {
+  All: '🛒',
+  Fruits: '🍎',
+  Vegetables: '🥕',
+  'Leafy Greens': '🥬',
+  'Dairy and Staples': '🥛',
+  'Home Essentials': '🧺',
+};
+
+/**
+ * Zepto/Blinkit-style Home feed: offers carousel, category tiles, and fresh picks.
+ */
+export default function HomeTab({
+  products,
+  categories,
+  offers,
+  basket,
+  searchQuery,
+  onAdd,
+  onUpdateQty,
+  onSelectCategory,
+  t,
+}) {
+  const getQty = (id) => basket.find((item) => item.id === id)?.quantity || 0;
+
+  const trimmedQuery = searchQuery.trim().toLowerCase();
+  const isSearching = trimmedQuery.length > 0;
+
+  const filteredProducts = isSearching
+    ? products.filter(
+        (item) =>
+          item.name.toLowerCase().includes(trimmedQuery) ||
+          (item.category || '').toLowerCase().includes(trimmedQuery) ||
+          (item.subcategory || '').toLowerCase().includes(trimmedQuery)
+      )
+    : products;
+
+  if (isSearching) {
+    return (
+      <div className="mx-auto max-w-4xl px-3 pt-3 pb-28">
+        <p className="mb-3 text-xs font-semibold text-gray-500">
+          Showing <strong className="text-[#143D22]">{filteredProducts.length}</strong> result
+          {filteredProducts.length === 1 ? '' : 's'} for &ldquo;{searchQuery.trim()}&rdquo;
+        </p>
+
+        {filteredProducts.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center text-sm text-gray-500">
+            {t.products.noResults}
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4">
+            {filteredProducts.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                qty={getQty(product.id)}
+                onAdd={onAdd}
+                onUpdateQty={onUpdateQty}
+                outOfStockLabel={t.products.outOfStock}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  const browseCategories = categories.filter((c) => c !== 'All');
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-5 px-3 pt-3 pb-28">
+      {/* Today's Offers Horizontal Carousel */}
+      {offers && offers.length > 0 && (
+        <section aria-label="Today's Offers">
+          <div className="flex gap-3 overflow-x-auto pb-1 no-scrollbar">
+            {offers.map((offer) => (
+              <div
+                key={offer.id}
+                className="min-w-[260px] flex-1 rounded-2xl bg-gradient-to-br from-[#F59E0B] to-[#EA580C] p-4 text-white shadow-sm"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[10px] font-extrabold text-[#B45309] uppercase">
+                    <Tag className="h-2.5 w-2.5" aria-hidden="true" />
+                    {offer.badge}
+                  </span>
+                  <a
+                    href={buildWhatsAppUrl(`Hi! I'd like to claim: ${offer.title}`)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => trackEvent('whatsapp_click', { location: 'home_offer_card' })}
+                    className="inline-flex items-center gap-1 rounded-lg bg-white/20 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-xs active:scale-95"
+                  >
+                    <MessageCircle className="h-3 w-3" aria-hidden="true" />
+                    <span>Claim</span>
+                  </a>
+                </div>
+                <h2 className="mt-2 font-heading text-sm font-extrabold leading-snug">
+                  {offer.title}
+                </h2>
+                <p className="mt-1 text-xs text-white/90">{offer.subtitle}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Availability Strip */}
+      <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+        <Sparkles className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+        <p className="line-clamp-2 font-medium">{config.todaysAvailabilityNote}</p>
+      </div>
+
+      {/* Shop by Category Grid */}
+      <section aria-label="Shop by Category">
+        <div className="mb-2.5 flex items-center justify-between">
+          <h2 className="font-heading text-base font-extrabold text-[#143D22]">
+            Shop by Category
+          </h2>
+          <button
+            type="button"
+            onClick={() => onSelectCategory('All')}
+            className="inline-flex items-center gap-0.5 text-xs font-bold text-[#1B7F3B]"
+          >
+            <span>See all</span>
+            <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5">
+          {browseCategories.map((category) => (
+            <button
+              key={category}
+              type="button"
+              onClick={() => onSelectCategory(category)}
+              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#1B7F3B]/10 bg-white p-3 text-center shadow-xs transition active:scale-95"
+            >
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#E8F5EC] text-2xl">
+                {CATEGORY_EMOJI[category] || '🥗'}
+              </span>
+              <span className="line-clamp-2 text-[11px] leading-tight font-bold text-[#143D22]">
+                {category}
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Fresh Picks Product Grid */}
+      <section aria-label="Fresh Picks">
+        <div className="mb-2.5 flex items-center justify-between">
+          <h2 className="font-heading text-base font-extrabold text-[#143D22]">
+            Fresh Picks Today
+          </h2>
+          <span className="text-xs font-semibold text-gray-500">
+            {products.length} items
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4">
+          {products.map((product) => (
+            <ProductCard
+              key={product.id}
+              product={product}
+              qty={getQty(product.id)}
+              onAdd={onAdd}
+              onUpdateQty={onUpdateQty}
+              outOfStockLabel={t.products.outOfStock}
+            />
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
