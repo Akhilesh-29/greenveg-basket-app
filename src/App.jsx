@@ -18,6 +18,25 @@ import {
   fetchSanityProducts,
 } from './utils/sanity';
 
+const SANITY_CACHE_KEY = 'greenveg_sanity_cache_v1';
+
+function loadSanityCache() {
+  try {
+    const raw = localStorage.getItem(SANITY_CACHE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveSanityCache(nextCache) {
+  try {
+    localStorage.setItem(SANITY_CACHE_KEY, JSON.stringify(nextCache));
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+}
+
 const DEFAULT_CATEGORIES = [
   'All',
   'Fruits',
@@ -34,28 +53,55 @@ export default function App() {
   const [activeCategory, setActiveCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
 
-  const [products, setProducts] = useState(productsData);
-  const [sanityCategories, setSanityCategories] = useState(null);
-  const [offers, setOffers] = useState(offersData);
+  const initialCache = useMemo(() => loadSanityCache(), []);
+  const [products, setProducts] = useState(initialCache.products || productsData);
+  const [sanityCategories, setSanityCategories] = useState(
+    initialCache.categories || null
+  );
+  const [offers, setOffers] = useState(initialCache.offers || offersData);
 
   useEffect(() => {
     initAnalytics();
     const cleanupCapacitor = initCapacitor();
 
     let cancelled = false;
-    Promise.all([
-      fetchSanityProducts().catch(() => null),
-      fetchSanityCategories().catch(() => null),
-      fetchSanityOffers().catch(() => null),
-    ]).then(([sanityItems, sanityCats, sanityOffers]) => {
-      if (cancelled) return;
-      if (sanityItems) setProducts(sanityItems);
-      if (sanityCats) setSanityCategories(sanityCats);
-      if (sanityOffers) setOffers(sanityOffers);
-    });
+
+    const loadLiveCatalog = () => {
+      Promise.all([
+        fetchSanityProducts().catch(() => null),
+        fetchSanityCategories().catch(() => null),
+        fetchSanityOffers().catch(() => null),
+      ]).then(([sanityItems, sanityCats, sanityOffers]) => {
+        if (cancelled) return;
+
+        const currentCache = loadSanityCache();
+        const updatedCache = { ...currentCache };
+
+        if (sanityItems) {
+          setProducts(sanityItems);
+          updatedCache.products = sanityItems;
+        }
+        if (sanityCats) {
+          setSanityCategories(sanityCats);
+          updatedCache.categories = sanityCats;
+        }
+        if (sanityOffers) {
+          setOffers(sanityOffers);
+          updatedCache.offers = sanityOffers;
+        }
+
+        if (sanityItems || sanityCats || sanityOffers) {
+          saveSanityCache(updatedCache);
+        }
+      });
+    };
+
+    loadLiveCatalog();
+    window.addEventListener('online', loadLiveCatalog);
 
     return () => {
       cancelled = true;
+      window.removeEventListener('online', loadLiveCatalog);
       cleanupCapacitor();
     };
   }, []);
