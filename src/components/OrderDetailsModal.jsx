@@ -1,0 +1,219 @@
+import { CheckCircle2, Clock, MapPin, MessageCircle, Package, RotateCcw, Store, Truck, X } from 'lucide-react';
+import config from '../config';
+import { ORDER_STATUS_BADGE, ORDER_STATUS_STEPS } from '../utils/orders';
+import { buildWhatsAppUrl } from '../utils/whatsapp';
+
+/**
+ * Informative, user-friendly order receipt & live status tracker modal.
+ */
+export default function OrderDetailsModal({ order, liveStatus, onReorder, onClose }) {
+  if (!order) return null;
+
+  const status = liveStatus || order.status || 'pending';
+  const badge = ORDER_STATUS_BADGE[status] || ORDER_STATUS_BADGE.pending;
+  const isActive = ['pending', 'confirmed', 'packing', 'out_for_delivery'].includes(status);
+  const currentStepIdx = ORDER_STATUS_STEPS.findIndex((s) => s.key === status);
+
+  const items = Array.isArray(order.items) ? order.items : [];
+  const helpMessage = `Hi ${config.businessName}, I have a question about my order ${order.orderId}.`;
+
+  return (
+    <div
+      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/55 sm:items-center sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Order ${order.orderId} details`}
+    >
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-[#FAFAF7] p-5 shadow-2xl sm:rounded-3xl">
+        {/* Header */}
+        <div className="flex items-start justify-between gap-2 border-b border-gray-200 pb-3">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="font-heading text-lg font-extrabold text-[#143D22]">
+                {order.orderId}
+              </h3>
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${badge.bg} ${badge.text}`}
+              >
+                {badge.label}
+              </span>
+            </div>
+            <p className="mt-0.5 text-xs text-gray-500">
+              {new Date(order.createdAt).toLocaleString('en-IN', {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+                hour: 'numeric',
+                minute: '2-digit',
+              })}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close order details"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-gray-600 shadow-xs"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {/* Live Status Stepper (for active orders) */}
+        {isActive && (
+          <div className="mt-4 rounded-2xl border border-[#1B7F3B]/20 bg-white p-4 shadow-xs">
+            <p className="mb-3 text-xs font-extrabold tracking-wide text-[#143D22] uppercase">
+              Live Order Progress
+            </p>
+            <div className="space-y-2.5">
+              {ORDER_STATUS_STEPS.map((step, idx) => {
+                const isDone = currentStepIdx >= idx;
+                const isCurrent = step.key === status;
+                return (
+                  <div key={step.key} className="flex items-center gap-3">
+                    <span
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                        isDone
+                          ? 'bg-[#1B7F3B] text-white'
+                          : 'border border-gray-300 bg-[#FAFAF7] text-gray-400'
+                      }`}
+                    >
+                      {isDone ? <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> : idx + 1}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p
+                        className={`text-xs font-bold ${
+                          isCurrent ? 'text-[#1B7F3B]' : isDone ? 'text-[#143D22]' : 'text-gray-400'
+                        }`}
+                      >
+                        {step.label}
+                      </p>
+                      {isCurrent && (
+                        <p className="text-[11px] text-gray-600">{step.desc}</p>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Itemized Receipt */}
+        <div className="mt-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-xs">
+          <div className="flex items-center gap-2 border-b border-gray-100 pb-2.5">
+            <Package className="h-4 w-4 text-[#1B7F3B]" aria-hidden="true" />
+            <h4 className="font-heading text-sm font-extrabold text-[#143D22]">
+              Items Ordered ({items.length})
+            </h4>
+          </div>
+
+          <div className="mt-2.5 divide-y divide-gray-100">
+            {items.map((item, idx) => {
+              const qty = Number(item.quantity) || 1;
+              const price = Number(item.price) || 0;
+              return (
+                <div
+                  key={`${item.id || idx}-${idx}`}
+                  className="flex items-center justify-between gap-3 py-2 text-xs"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="font-bold text-[#143D22]">{item.name}</p>
+                    <p className="text-[11px] text-gray-500">
+                      {item.unit} · {config.currencySymbol}
+                      {price} × {qty}
+                    </p>
+                  </div>
+                  <span className="shrink-0 font-bold text-[#143D22]">
+                    {config.currencySymbol}
+                    {price * qty}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="mt-3 space-y-1 border-t border-gray-200 pt-3 text-xs">
+            <div className="flex justify-between text-gray-600">
+              <span>Items Subtotal</span>
+              <span>
+                {config.currencySymbol}
+                {order.subtotal}
+              </span>
+            </div>
+            <div className="flex justify-between text-gray-600">
+              <span>
+                {order.fulfillmentType === 'delivery' ? 'Delivery Charge' : 'Store Pickup'}
+              </span>
+              <span>
+                {order.deliveryFee === 0
+                  ? 'FREE'
+                  : `${config.currencySymbol}${order.deliveryFee}`}
+              </span>
+            </div>
+            <div className="flex justify-between pt-1 font-heading text-sm font-extrabold text-[#143D22]">
+              <span>Total (Pay on Delivery/Pickup)</span>
+              <span>
+                {config.currencySymbol}
+                {order.estimatedTotal}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Delivery / Pickup Details */}
+        <div className="mt-4 space-y-2 rounded-2xl border border-gray-200 bg-white p-4 text-xs text-gray-700 shadow-xs">
+          <p className="flex items-center gap-2 font-semibold text-[#143D22]">
+            {order.fulfillmentType === 'delivery' ? (
+              <Truck className="h-4 w-4 text-[#1B7F3B]" aria-hidden="true" />
+            ) : (
+              <Store className="h-4 w-4 text-[#1B7F3B]" aria-hidden="true" />
+            )}
+            <span>
+              {order.fulfillmentType === 'delivery' ? 'Home Delivery' : 'Store Pickup'}
+            </span>
+          </p>
+
+          {order.preferredSlot && (
+            <p className="flex items-center gap-2 text-gray-600">
+              <Clock className="h-4 w-4 shrink-0 text-[#1B7F3B]" aria-hidden="true" />
+              <span>{order.preferredSlot}</span>
+            </p>
+          )}
+
+          {order.addressText && (
+            <p className="flex items-start gap-2 text-gray-600">
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#1B7F3B]" aria-hidden="true" />
+              <span>{order.addressText}</span>
+            </p>
+          )}
+        </div>
+
+        {/* Actions */}
+        <div className="mt-4 flex gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              onReorder(items);
+              onClose();
+            }}
+            className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-2xl bg-[#1B7F3B] px-4 py-2.5 text-sm font-bold text-white shadow-sm active:scale-[0.99]"
+          >
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />
+            <span>Reorder Items</span>
+          </button>
+
+          <a
+            href={buildWhatsAppUrl(helpMessage)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-2xl border border-[#1B7F3B]/30 bg-white px-4 py-2.5 text-xs font-bold text-[#1B7F3B]"
+          >
+            <MessageCircle className="h-4 w-4" aria-hidden="true" />
+            <span>Help</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+}

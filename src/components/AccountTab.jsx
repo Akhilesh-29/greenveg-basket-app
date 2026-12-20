@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   Check,
+  ChevronRight,
   Clock,
   ExternalLink,
   Lock,
@@ -18,12 +19,7 @@ import {
   User,
 } from 'lucide-react';
 import config from '../config';
-import {
-  fetchOrdersByIds,
-  isSupabaseConfigured,
-  ORDER_STATUS_BADGE,
-  subscribeToOrders,
-} from '../utils/orders';
+import { ORDER_STATUS_BADGE } from '../utils/orders';
 import { formatAddressText } from '../utils/profile';
 import { buildWhatsAppUrl, getQuickOrderMessage } from '../utils/whatsapp';
 import { trackEvent } from '../utils/analytics';
@@ -42,6 +38,8 @@ export default function AccountTab({
   onDeleteAddress,
   onSelectDefaultAddress,
   orderHistory,
+  liveStatuses = {},
+  onSelectOrder,
   onReorder,
   t,
 }) {
@@ -50,35 +48,13 @@ export default function AccountTab({
   const [phoneInput, setPhoneInput] = useState(profile.phone || '');
   const [savedToast, setSavedToast] = useState(false);
   const [ownerModalOpen, setOwnerModalOpen] = useState(false);
-  const [liveStatuses, setLiveStatuses] = useState({});
 
-  const supabaseEnabled = isSupabaseConfigured();
+  const activeOrders = orderHistory.filter((o) => {
+    const status = liveStatuses[o.orderId] || o.status || 'pending';
+    return ['pending', 'confirmed', 'packing', 'out_for_delivery'].includes(status);
+  });
 
-  useEffect(() => {
-    if (!supabaseEnabled || orderHistory.length === 0) return undefined;
-
-    const ids = orderHistory.slice(0, 5).map((o) => o.orderId).filter(Boolean);
-    if (ids.length === 0) return undefined;
-
-    fetchOrdersByIds(ids)
-      .then((rows) => {
-        const nextMap = {};
-        rows.forEach((r) => {
-          nextMap[r.order_id] = r.status;
-        });
-        setLiveStatuses(nextMap);
-      })
-      .catch(() => {});
-
-    return subscribeToOrders((payload) => {
-      if (payload.new?.order_id && payload.new?.status) {
-        setLiveStatuses((prev) => ({
-          ...prev,
-          [payload.new.order_id]: payload.new.status,
-        }));
-      }
-    });
-  }, [supabaseEnabled, orderHistory]);
+  const pastOrders = orderHistory.filter((o) => !activeOrders.includes(o));
 
   const handleSaveIdentity = (e) => {
     e.preventDefault();
@@ -280,7 +256,70 @@ export default function AccountTab({
         )}
       </section>
 
-      {/* 3. Past Orders & 1-Tap Reorder */}
+      {/* 3. Active Orders (Live Tracking) */}
+      {activeOrders.length > 0 && (
+        <section
+          aria-label="Active Orders"
+          className="rounded-2xl border border-[#1B7F3B]/25 bg-white p-4 shadow-xs"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Truck className="h-5 w-5 text-[#1B7F3B]" aria-hidden="true" />
+              <h2 className="font-heading text-base font-extrabold text-[#143D22]">
+                Active Orders
+              </h2>
+            </div>
+            <span className="rounded-full bg-[#E8F5EC] px-2.5 py-0.5 text-[11px] font-bold text-[#1B7F3B]">
+              {activeOrders.length} live
+            </span>
+          </div>
+
+          <div className="mt-3 space-y-2.5">
+            {activeOrders.map((order) => {
+              const liveStatus = liveStatuses[order.orderId] || order.status || 'pending';
+              const badge = ORDER_STATUS_BADGE[liveStatus] || ORDER_STATUS_BADGE.pending;
+              return (
+                <div
+                  key={order.orderId}
+                  onClick={() => onSelectOrder?.(order)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onSelectOrder?.(order);
+                    }
+                  }}
+                  className="cursor-pointer rounded-xl border border-[#1B7F3B]/20 bg-[#E8F5EC]/35 p-3 transition active:scale-[0.99]"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <p className="text-xs font-extrabold text-[#143D22]">
+                          {order.orderId} · {config.currencySymbol}
+                          {order.estimatedTotal}
+                        </p>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${badge.bg} ${badge.text}`}
+                        >
+                          {badge.label}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-[11px] text-gray-600">
+                        {order.items.length} item(s) · Tap to track &amp; view items
+                      </p>
+                    </div>
+
+                    <ChevronRight className="h-4 w-4 shrink-0 text-[#1B7F3B]" aria-hidden="true" />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* 4. Past Orders & 1-Tap Reorder */}
       <section
         aria-label="Past Orders"
         className="rounded-2xl border border-gray-200 bg-white p-4 shadow-xs"
@@ -292,19 +331,28 @@ export default function AccountTab({
           </h2>
         </div>
 
-        {orderHistory.length === 0 ? (
+        {pastOrders.length === 0 ? (
           <p className="mt-3 rounded-xl border border-dashed border-gray-200 bg-[#FAFAF7] p-4 text-center text-xs text-gray-500">
-            Your submitted WhatsApp orders will appear here for 1-tap reordering.
+            Completed orders will appear here for 1-tap reordering.
           </p>
         ) : (
           <div className="mt-3 space-y-2.5">
-            {orderHistory.slice(0, 5).map((order) => {
-              const liveStatus = liveStatuses[order.orderId];
+            {pastOrders.slice(0, 8).map((order) => {
+              const liveStatus = liveStatuses[order.orderId] || order.status;
               const badge = liveStatus ? ORDER_STATUS_BADGE[liveStatus] : null;
               return (
                 <div
                   key={order.orderId}
-                  className="rounded-xl border border-gray-200 bg-[#FAFAF7] p-3"
+                  onClick={() => onSelectOrder?.(order)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onSelectOrder?.(order);
+                    }
+                  }}
+                  className="cursor-pointer rounded-xl border border-gray-200 bg-[#FAFAF7] p-3 transition active:scale-[0.99]"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div>
@@ -327,13 +375,16 @@ export default function AccountTab({
                           month: 'short',
                           year: 'numeric',
                         })}{' '}
-                        · {order.items.length} item(s)
+                        · {order.items.length} item(s) · Tap to view items
                       </p>
                     </div>
 
                     <button
                       type="button"
-                      onClick={() => onReorder(order.items)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onReorder(order.items);
+                      }}
                       className="inline-flex items-center gap-1 rounded-xl bg-[#1B7F3B] px-3 py-1.5 text-xs font-bold text-white shadow-xs active:scale-95"
                     >
                       <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />

@@ -1,5 +1,6 @@
-import { Check, ChevronRight, MessageCircle, RefreshCw, Sparkles, Tag } from 'lucide-react';
+import { Check, ChevronRight, MessageCircle, RefreshCw, Sparkles, Tag, Truck } from 'lucide-react';
 import config from '../config';
+import { ORDER_STATUS_BADGE } from '../utils/orders';
 import { buildWhatsAppUrl } from '../utils/whatsapp';
 import { trackEvent } from '../utils/analytics';
 import ProductCard from './ProductCard';
@@ -28,6 +29,9 @@ export default function HomeTab({
   onRefreshCatalog,
   refreshing,
   justRefreshed,
+  activeOrder,
+  activeOrderStatus,
+  onOpenActiveOrder,
   t,
 }) {
   const getQty = (id) => basket.find((item) => item.id === id)?.quantity || 0;
@@ -77,9 +81,45 @@ export default function HomeTab({
   }
 
   const browseCategories = categories.filter((c) => c !== 'All');
+  const activeBadge = activeOrder
+    ? ORDER_STATUS_BADGE[activeOrderStatus || activeOrder.status || 'pending'] ||
+      ORDER_STATUS_BADGE.pending
+    : null;
 
   return (
     <div className="mx-auto max-w-4xl space-y-5 px-3 pt-3 pb-28">
+      {/* Live Active Order Banner */}
+      {activeOrder && activeBadge && (
+        <button
+          type="button"
+          onClick={() => onOpenActiveOrder?.(activeOrder)}
+          className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[#1B7F3B]/30 bg-white p-3.5 text-left shadow-xs transition active:scale-[0.99]"
+        >
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E8F5EC] text-[#1B7F3B]">
+              <Truck className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-xs font-extrabold text-[#143D22]">
+                  {activeOrder.orderId}
+                </span>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${activeBadge.bg} ${activeBadge.text}`}
+                >
+                  {activeBadge.label}
+                </span>
+              </div>
+              <p className="mt-0.5 truncate text-[11px] text-gray-600">
+                {activeOrder.items.length} item(s) · {config.currencySymbol}
+                {activeOrder.estimatedTotal} · Tap to track &amp; view items
+              </p>
+            </div>
+          </div>
+          <ChevronRight className="h-4 w-4 shrink-0 text-[#1B7F3B]" aria-hidden="true" />
+        </button>
+      )}
+
       {/* Today's Offers Horizontal Carousel */}
       {offers && offers.length > 0 && (
         <section aria-label="Today's Offers">

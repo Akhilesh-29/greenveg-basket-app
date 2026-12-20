@@ -228,6 +228,8 @@ export default function OrderBasket({
       deliveryFee,
       estimatedTotal,
       fulfillmentType,
+      preferredSlot,
+      status: 'pending',
       customerName: customerName.trim(),
       customerPhone: customerPhone.trim(),
       addressText: customerAddress.trim(),

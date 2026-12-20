@@ -8,11 +8,17 @@ import FloatingCartBar from './components/FloatingCartBar';
 import HomeTab from './components/HomeTab';
 import OfflineBanner from './components/OfflineBanner';
 import OrderBasket from './components/OrderBasket';
+import OrderDetailsModal from './components/OrderDetailsModal';
 import offersData from './data/offers.json';
 import productsData from './data/products.json';
 import { translations } from './i18n/translations';
 import { initAnalytics, trackEvent } from './utils/analytics';
 import { initCapacitor } from './utils/capacitor';
+import {
+  fetchOrdersByIds,
+  isSupabaseConfigured,
+  subscribeToOrders,
+} from './utils/orders';
 import {
   loadOrderHistory,
   loadProfile,
@@ -75,6 +81,8 @@ export default function App() {
   const [orderHistory, setOrderHistory] = useState(() => loadOrderHistory());
   const [addressModalOpen, setAddressModalOpen] = useState(false);
   const [editingAddress, setEditingAddress] = useState(null);
+  const [selectedOrder, setSelectedOrder] = useState(null);
+  const [liveStatuses, setLiveStatuses] = useState({});
 
   const initialCache = useMemo(() => loadSanityCache(), []);
   const [products, setProducts] = useState(initialCache.products || productsData);
@@ -85,8 +93,8 @@ export default function App() {
   const [refreshing, setRefreshing] = useState(false);
   const [justRefreshed, setJustRefreshed] = useState(false);
 
-  const navStateRef = useRef({ addressModalOpen, searchQuery, activeTab });
-  navStateRef.current = { addressModalOpen, searchQuery, activeTab };
+  const navStateRef = useRef({ addressModalOpen, selectedOrder, searchQuery, activeTab });
+  navStateRef.current = { addressModalOpen, selectedOrder, searchQuery, activeTab };
 
   useEffect(() => {
     try {
@@ -140,6 +148,10 @@ export default function App() {
     const cleanupCapacitor = initCapacitor({
       onBackButton: () => {
         const current = navStateRef.current;
+        if (current.selectedOrder) {
+          setSelectedOrder(null);
+          return true;
+        }
         if (current.addressModalOpen) {
           setAddressModalOpen(false);
           setEditingAddress(null);
@@ -167,6 +179,41 @@ export default function App() {
       cleanupCapacitor();
     };
   }, [loadLiveCatalog]);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured() || orderHistory.length === 0) return undefined;
+
+    const ids = orderHistory.slice(0, 10).map((o) => o.orderId).filter(Boolean);
+    if (ids.length === 0) return undefined;
+
+    fetchOrdersByIds(ids)
+      .then((rows) => {
+        const nextMap = {};
+        rows.forEach((r) => {
+          nextMap[r.order_id] = r.status;
+        });
+        setLiveStatuses(nextMap);
+      })
+      .catch(() => {});
+
+    return subscribeToOrders((payload) => {
+      if (payload.new?.order_id && payload.new?.status) {
+        setLiveStatuses((prev) => ({
+          ...prev,
+          [payload.new.order_id]: payload.new.status,
+        }));
+      }
+    });
+  }, [orderHistory]);
+
+  const latestActiveOrder = useMemo(() => {
+    return (
+      orderHistory.find((o) => {
+        const st = liveStatuses[o.orderId] || o.status || 'pending';
+        return ['pending', 'confirmed', 'packing', 'out_for_delivery'].includes(st);
+      }) || null
+    );
+  }, [orderHistory, liveStatuses]);
 
   const t = translations[lang] || translations.en;
 
@@ -240,6 +287,8 @@ export default function App() {
       deliveryFee: orderData.deliveryFee,
       estimatedTotal: orderData.estimatedTotal,
       fulfillmentType: orderData.fulfillmentType,
+      preferredSlot: orderData.preferredSlot || '',
+      status: orderData.status || 'pending',
       addressText: orderData.addressText,
     });
     setOrderHistory(nextHistory);
@@ -343,6 +392,13 @@ export default function App() {
             onRefreshCatalog={() => loadLiveCatalog(true)}
             refreshing={refreshing}
             justRefreshed={justRefreshed}
+            activeOrder={latestActiveOrder}
+            activeOrderStatus={
+              latestActiveOrder
+                ? liveStatuses[latestActiveOrder.orderId] || latestActiveOrder.status
+                : null
+            }
+            onOpenActiveOrder={(order) => setSelectedOrder(order)}
             t={t}
           />
         )}
@@ -398,6 +454,8 @@ export default function App() {
             onDeleteAddress={handleDeleteAddress}
             onSelectDefaultAddress={handleSelectDefaultAddress}
             orderHistory={orderHistory}
+            liveStatuses={liveStatuses}
+            onSelectOrder={(order) => setSelectedOrder(order)}
             onReorder={handleReorder}
             t={t}
           />
@@ -428,6 +486,15 @@ export default function App() {
             setAddressModalOpen(false);
             setEditingAddress(null);
           }}
+        />
+      )}
+
+      {selectedOrder && (
+        <OrderDetailsModal
+          order={selectedOrder}
+          liveStatus={liveStatuses[selectedOrder.orderId] || selectedOrder.status}
+          onReorder={handleReorder}
+          onClose={() => setSelectedOrder(null)}
         />
       )}
     </div>
