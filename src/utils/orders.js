@@ -133,16 +133,24 @@ export function subscribeToOrders(onChange) {
   const client = getSupabase();
   if (!client) return () => {};
 
-  const channel = client
-    .channel('orders-realtime')
-    .on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'orders' },
-      (payload) => onChange(payload)
-    )
-    .subscribe();
+  try {
+    const channel = client
+      .channel(`orders-realtime-${Date.now()}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'orders' },
+        (payload) => onChange(payload)
+      )
+      .subscribe();
 
-  return () => {
-    client.removeChannel(channel);
-  };
+    return () => {
+      try {
+        client.removeChannel(channel);
+      } catch {
+        // Ignore cleanup errors
+      }
+    };
+  } catch {
+    return () => {};
+  }
 }

@@ -225,14 +225,14 @@ export default function OwnerOrdersModal({ onClose }) {
                     </div>
 
                     <div className="mt-3 rounded-xl bg-[#FAFAF7] p-2.5 text-xs text-gray-700">
-                      {(order.items || []).map((item, idx) => (
-                        <div key={`${item.id}-${idx}`} className="flex justify-between py-0.5">
+                      {(Array.isArray(order.items) ? order.items : []).map((item, idx) => (
+                        <div key={`${item?.id || idx}-${idx}`} className="flex justify-between py-0.5">
                           <span>
-                            {item.name} ({item.unit}) × {item.quantity}
+                            {item?.name} ({item?.unit}) × {item?.quantity}
                           </span>
                           <span className="font-semibold">
                             {config.currencySymbol}
-                            {item.price * item.quantity}
+                            {(Number(item?.price) || 0) * (Number(item?.quantity) || 0)}
                           </span>
                         </div>
                       ))}

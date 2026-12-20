@@ -92,7 +92,7 @@ export default function AccountTab({
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4 px-3 pt-4 pb-28">
+    <div className="mx-auto max-w-4xl space-y-4 px-3 pt-4 pb-40">
       {/* 1. Customer Profile Card */}
       <section
         aria-label="Your Profile"
@@ -391,11 +391,22 @@ export default function AccountTab({
 
       {/* 5. Delivery & Pickup Info */}
       <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-xs">
-        <div className="flex items-center gap-2.5">
-          <Truck className="h-5 w-5 text-[#1B7F3B]" aria-hidden="true" />
-          <h2 className="font-heading text-base font-extrabold text-[#143D22]">
-            Delivery &amp; Store Info
-          </h2>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <Truck className="h-5 w-5 text-[#1B7F3B]" aria-hidden="true" />
+            <h2 className="font-heading text-base font-extrabold text-[#143D22]">
+              Delivery &amp; Store Info
+            </h2>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setOwnerModalOpen(true)}
+            className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-[#FAFAF7] px-3 py-1 text-[11px] font-bold text-gray-600 transition hover:border-[#1B7F3B] hover:text-[#1B7F3B]"
+          >
+            <Lock className="h-3 w-3" aria-hidden="true" />
+            <span>Owner Mode</span>
+          </button>
         </div>
 
         <div className="mt-3 space-y-2 text-xs text-gray-700">
