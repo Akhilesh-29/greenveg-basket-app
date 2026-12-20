@@ -142,10 +142,32 @@ export default function App() {
     }
   }, []);
 
+  const refreshLiveStatuses = useCallback(() => {
+    if (!isSupabaseConfigured() || orderHistory.length === 0) return;
+    const ids = orderHistory.slice(0, 10).map((o) => o.orderId).filter(Boolean);
+    if (ids.length === 0) return;
+
+    fetchOrdersByIds(ids)
+      .then((rows) => {
+        const nextMap = {};
+        rows.forEach((r) => {
+          nextMap[r.order_id] = r.status;
+        });
+        setLiveStatuses((prev) => ({ ...prev, ...nextMap }));
+      })
+      .catch(() => {});
+  }, [orderHistory]);
+
+  const refreshRef = useRef(refreshLiveStatuses);
+  useEffect(() => {
+    refreshRef.current = refreshLiveStatuses;
+  }, [refreshLiveStatuses]);
+
   useEffect(() => {
     initAnalytics();
 
     const cleanupCapacitor = initCapacitor({
+      onResume: () => refreshRef.current(),
       onBackButton: () => {
         const current = navStateRef.current;
         if (current.selectedOrder) {
@@ -183,20 +205,9 @@ export default function App() {
   useEffect(() => {
     if (!isSupabaseConfigured() || orderHistory.length === 0) return undefined;
 
-    const ids = orderHistory.slice(0, 10).map((o) => o.orderId).filter(Boolean);
-    if (ids.length === 0) return undefined;
+    refreshLiveStatuses();
 
-    fetchOrdersByIds(ids)
-      .then((rows) => {
-        const nextMap = {};
-        rows.forEach((r) => {
-          nextMap[r.order_id] = r.status;
-        });
-        setLiveStatuses(nextMap);
-      })
-      .catch(() => {});
-
-    return subscribeToOrders((payload) => {
+    const unsubscribe = subscribeToOrders((payload) => {
       if (payload.new?.order_id && payload.new?.status) {
         setLiveStatuses((prev) => ({
           ...prev,
@@ -204,7 +215,31 @@ export default function App() {
         }));
       }
     });
-  }, [orderHistory]);
+
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        refreshLiveStatuses();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    window.addEventListener('online', handleVisibilityOrFocus);
+
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        refreshLiveStatuses();
+      }
+    }, 10000);
+
+    return () => {
+      unsubscribe();
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      window.removeEventListener('online', handleVisibilityOrFocus);
+      window.clearInterval(intervalId);
+    };
+  }, [orderHistory, refreshLiveStatuses]);
 
   const latestActiveOrder = useMemo(() => {
     return (

@@ -49,7 +49,7 @@ export function openExternalUrl(href) {
  * Safe to call on web — no-ops when not running inside a native container.
  * Returns a cleanup function.
  */
-export function initCapacitor({ onBackButton } = {}) {
+export function initCapacitor({ onResume, onBackButton } = {}) {
   if (!Capacitor.isNativePlatform()) {
     return () => {};
   }
@@ -71,6 +71,15 @@ export function initCapacitor({ onBackButton } = {}) {
 
   document.addEventListener('click', handleDocumentClick, true);
 
+  let stateHandle = null;
+  if (onResume) {
+    CapApp.addListener('appStateChange', ({ isActive }) => {
+      if (isActive) onResume();
+    }).then((handle) => {
+      stateHandle = handle;
+    });
+  }
+
   let backListenerHandle = null;
   if (onBackButton) {
     CapApp.addListener('backButton', () => {
@@ -85,6 +94,7 @@ export function initCapacitor({ onBackButton } = {}) {
 
   return () => {
     document.removeEventListener('click', handleDocumentClick, true);
+    stateHandle?.remove?.();
     backListenerHandle?.remove?.();
   };
 }

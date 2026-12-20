@@ -24,6 +24,7 @@ import {
 } from '../utils/whatsapp';
 import {
   createInAppOrder,
+  fetchOrdersByIds,
   isSupabaseConfigured,
   ORDER_STATUS_STEPS,
   subscribeToOrders,
@@ -84,11 +85,34 @@ export default function OrderBasket({
 
   useEffect(() => {
     if (!orderSubmitted || !supabaseEnabled) return undefined;
-    return subscribeToOrders((payload) => {
+
+    const syncStatus = () => {
+      fetchOrdersByIds([orderId])
+        .then((rows) => {
+          if (rows?.[0]?.status) {
+            setLiveStatus(rows[0].status);
+          }
+        })
+        .catch(() => {});
+    };
+
+    const unsubscribe = subscribeToOrders((payload) => {
       if (payload.new?.order_id === orderId && payload.new?.status) {
         setLiveStatus(payload.new.status);
       }
     });
+
+    const handleVisible = () => {
+      if (document.visibilityState === 'visible') syncStatus();
+    };
+    document.addEventListener('visibilitychange', handleVisible);
+    const intervalId = window.setInterval(handleVisible, 10000);
+
+    return () => {
+      unsubscribe();
+      document.removeEventListener('visibilitychange', handleVisible);
+      window.clearInterval(intervalId);
+    };
   }, [orderSubmitted, supabaseEnabled, orderId]);
 
   useEffect(() => {
