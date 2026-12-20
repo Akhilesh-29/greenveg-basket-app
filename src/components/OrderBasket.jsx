@@ -76,6 +76,7 @@ export default function OrderBasket({
   const [copied, setCopied] = useState(false);
   const [orderId, setOrderId] = useState(() => generateOrderId());
   const [orderSubmitted, setOrderSubmitted] = useState(false);
+  const [submittedSummary, setSubmittedSummary] = useState(null);
   const [placingOrder, setPlacingOrder] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [liveStatus, setLiveStatus] = useState('pending');
@@ -189,8 +190,17 @@ export default function OrderBasket({
     try {
       await createInAppOrder(orderPayload);
       setLiveStatus('pending');
+      setSubmittedSummary({
+        orderId,
+        itemCount: basket.length,
+        fulfillmentType,
+        preferredSlot,
+        estimatedTotal,
+      });
       setOrderSubmitted(true);
       onOrderComplete?.(orderPayload);
+      onClear();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       trackEvent('in_app_order_placed', {
         order_id: orderId,
         item_count: basket.length,
@@ -233,6 +243,7 @@ export default function OrderBasket({
   const handleStartNewOrder = () => {
     onClear();
     setOrderSubmitted(false);
+    setSubmittedSummary(null);
     setOrderId(generateOrderId());
     setNotes('');
     setErrors({});
@@ -283,44 +294,7 @@ export default function OrderBasket({
             )}
           </div>
 
-          {basket.length === 0 ? (
-            <div className="py-10 text-center">
-              <p className="font-heading text-lg font-bold text-[#143D22]">
-                {t.basket.emptyTitle}
-              </p>
-              <p className="mx-auto mt-2 max-w-md text-sm text-gray-500">
-                {t.basket.emptyDesc}
-              </p>
-              <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-                {onBrowseProducts ? (
-                  <button
-                    type="button"
-                    onClick={onBrowseProducts}
-                    className="inline-flex min-h-[44px] items-center rounded-xl border border-[#1B7F3B]/30 bg-[#E8F5EC] px-5 py-2.5 text-sm font-semibold text-[#1B7F3B] hover:bg-[#1B7F3B]/15"
-                  >
-                    Browse Products
-                  </button>
-                ) : (
-                  <a
-                    href="#products"
-                    className="inline-flex min-h-[44px] items-center rounded-xl border border-[#1B7F3B]/30 bg-[#E8F5EC] px-5 py-2.5 text-sm font-semibold text-[#1B7F3B] hover:bg-[#1B7F3B]/15"
-                  >
-                    Browse Products
-                  </a>
-                )}
-                <a
-                  href={buildWhatsAppUrl(getQuickOrderMessage())}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => trackEvent('whatsapp_click', { location: 'empty_basket' })}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#1B7F3B] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#14632D]"
-                >
-                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                  <span>Chat on WhatsApp</span>
-                </a>
-              </div>
-            </div>
-          ) : orderSubmitted ? (
+          {orderSubmitted ? (
             <div className="mx-auto max-w-xl py-8 text-center">
               <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#E8F5EC] text-[#1B7F3B]">
                 <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
@@ -382,27 +356,35 @@ export default function OrderBasket({
               <div className="mt-5 rounded-2xl border border-[#1B7F3B]/15 bg-[#FAFAF7] p-4 text-left text-xs text-gray-700 sm:text-sm">
                 <div className="flex justify-between py-1">
                   <span className="text-gray-500">Order ID</span>
-                  <span className="font-bold text-[#143D22]">{orderId}</span>
+                  <span className="font-bold text-[#143D22]">
+                    {submittedSummary?.orderId || orderId}
+                  </span>
                 </div>
                 <div className="flex justify-between py-1">
                   <span className="text-gray-500">Items</span>
-                  <span className="font-semibold">{basket.length} item(s)</span>
+                  <span className="font-semibold">
+                    {submittedSummary?.itemCount ?? basket.length} item(s)
+                  </span>
                 </div>
                 <div className="flex justify-between py-1">
                   <span className="text-gray-500">Order Type</span>
                   <span className="font-semibold">
-                    {fulfillmentType === 'delivery' ? 'Home Delivery' : 'Store Pickup'}
+                    {(submittedSummary?.fulfillmentType || fulfillmentType) === 'delivery'
+                      ? 'Home Delivery'
+                      : 'Store Pickup'}
                   </span>
                 </div>
                 <div className="flex justify-between py-1">
                   <span className="text-gray-500">Preferred Slot</span>
-                  <span className="font-semibold">{preferredSlot}</span>
+                  <span className="font-semibold">
+                    {submittedSummary?.preferredSlot || preferredSlot}
+                  </span>
                 </div>
                 <div className="flex justify-between border-t border-gray-200 pt-2 mt-1 font-heading font-extrabold text-[#143D22]">
                   <span>Estimated Total</span>
                   <span>
                     {config.currencySymbol}
-                    {estimatedTotal}
+                    {submittedSummary?.estimatedTotal ?? estimatedTotal}
                   </span>
                 </div>
               </div>
@@ -446,13 +428,52 @@ export default function OrderBasket({
                 </button>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setOrderSubmitted(false)}
-                className="mt-4 text-xs font-semibold text-gray-500 underline-offset-2 hover:text-[#1B7F3B] hover:underline"
-              >
-                &larr; Edit items or delivery details
-              </button>
+              {!supabaseEnabled && (
+                <button
+                  type="button"
+                  onClick={() => setOrderSubmitted(false)}
+                  className="mt-4 text-xs font-semibold text-gray-500 underline-offset-2 hover:text-[#1B7F3B] hover:underline"
+                >
+                  &larr; Edit items or delivery details
+                </button>
+              )}
+            </div>
+          ) : basket.length === 0 ? (
+            <div className="py-10 text-center">
+              <p className="font-heading text-lg font-bold text-[#143D22]">
+                {t.basket.emptyTitle}
+              </p>
+              <p className="mx-auto mt-2 max-w-md text-sm text-gray-500">
+                {t.basket.emptyDesc}
+              </p>
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                {onBrowseProducts ? (
+                  <button
+                    type="button"
+                    onClick={onBrowseProducts}
+                    className="inline-flex min-h-[44px] items-center rounded-xl border border-[#1B7F3B]/30 bg-[#E8F5EC] px-5 py-2.5 text-sm font-semibold text-[#1B7F3B] hover:bg-[#1B7F3B]/15"
+                  >
+                    Browse Products
+                  </button>
+                ) : (
+                  <a
+                    href="#products"
+                    className="inline-flex min-h-[44px] items-center rounded-xl border border-[#1B7F3B]/30 bg-[#E8F5EC] px-5 py-2.5 text-sm font-semibold text-[#1B7F3B] hover:bg-[#1B7F3B]/15"
+                  >
+                    Browse Products
+                  </a>
+                )}
+                <a
+                  href={buildWhatsAppUrl(getQuickOrderMessage())}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => trackEvent('whatsapp_click', { location: 'empty_basket' })}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#1B7F3B] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#14632D]"
+                >
+                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                  <span>Chat on WhatsApp</span>
+                </a>
+              </div>
             </div>
           ) : (
             <div className="mt-6 grid gap-8 lg:grid-cols-12">
