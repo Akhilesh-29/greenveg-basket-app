@@ -12,6 +12,8 @@ import {
   Check,
   CheckCircle2,
   RotateCcw,
+  Loader2,
+  Sparkles,
 } from 'lucide-react';
 import config from '../config';
 import {
@@ -20,6 +22,12 @@ import {
   generateOrderId,
   getQuickOrderMessage,
 } from '../utils/whatsapp';
+import {
+  createInAppOrder,
+  isSupabaseConfigured,
+  ORDER_STATUS_STEPS,
+  subscribeToOrders,
+} from '../utils/orders';
 import { formatAddressText } from '../utils/profile';
 import { trackEvent } from '../utils/analytics';
 
@@ -68,6 +76,19 @@ export default function OrderBasket({
   const [copied, setCopied] = useState(false);
   const [orderId, setOrderId] = useState(() => generateOrderId());
   const [orderSubmitted, setOrderSubmitted] = useState(false);
+  const [placingOrder, setPlacingOrder] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+  const [liveStatus, setLiveStatus] = useState('pending');
+  const supabaseEnabled = isSupabaseConfigured();
+
+  useEffect(() => {
+    if (!orderSubmitted || !supabaseEnabled) return undefined;
+    return subscribeToOrders((payload) => {
+      if (payload.new?.order_id === orderId && payload.new?.status) {
+        setLiveStatus(payload.new.status);
+      }
+    });
+  }, [orderSubmitted, supabaseEnabled, orderId]);
 
   useEffect(() => {
     if (profile?.name && !customerName) setCustomerName(profile.name);
@@ -142,6 +163,45 @@ export default function OrderBasket({
     }
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
+  };
+
+  const handlePlaceInAppOrder = async () => {
+    if (!validateFields()) return;
+    setPlacingOrder(true);
+    setSubmitError('');
+
+    const orderPayload = {
+      orderId,
+      createdAt: new Date().toISOString(),
+      items: basket,
+      subtotal,
+      deliveryFee,
+      estimatedTotal,
+      fulfillmentType,
+      customerName: customerName.trim(),
+      customerPhone: customerPhone.trim(),
+      addressText: customerAddress.trim(),
+      mapPin,
+      preferredSlot,
+      notes: notes.trim(),
+    };
+
+    try {
+      await createInAppOrder(orderPayload);
+      setLiveStatus('pending');
+      setOrderSubmitted(true);
+      onOrderComplete?.(orderPayload);
+      trackEvent('in_app_order_placed', {
+        order_id: orderId,
+        item_count: basket.length,
+        estimated_total: estimatedTotal,
+        fulfillment_type: fulfillmentType,
+      });
+    } catch {
+      setSubmitError('Could not place order right now. Please check your internet or use WhatsApp below.');
+    } finally {
+      setPlacingOrder(false);
+    }
   };
 
   const handleSendWhatsApp = (e) => {
@@ -269,12 +329,55 @@ export default function OrderBasket({
                 Order Reference: {orderId}
               </p>
               <h3 className="mt-1 font-heading text-2xl font-bold text-[#143D22]">
-                Order Ready in WhatsApp!
+                {supabaseEnabled ? 'Order Placed Successfully!' : 'Order Ready in WhatsApp!'}
               </h3>
               <p className="mt-2 text-sm text-[#4B5563]">
-                Please tap <strong>Send</strong> inside WhatsApp to confirm your order. Our team
-                will check fresh stock and reply with your delivery/pickup confirmation shortly.
+                {supabaseEnabled
+                  ? 'Your order has been sent directly to our store. Pay via Cash or UPI on delivery/pickup.'
+                  : 'Please tap Send inside WhatsApp to confirm your order. Our team will check fresh stock and reply shortly.'}
               </p>
+
+              {supabaseEnabled && (
+                <div className="mt-5 rounded-2xl border border-[#1B7F3B]/20 bg-[#E8F5EC]/40 p-4 text-left">
+                  <p className="mb-3 text-xs font-extrabold tracking-wide text-[#143D22] uppercase">
+                    Live Order Status
+                  </p>
+                  <div className="space-y-2.5">
+                    {ORDER_STATUS_STEPS.map((step, idx) => {
+                      const currentIdx = ORDER_STATUS_STEPS.findIndex(
+                        (s) => s.key === liveStatus
+                      );
+                      const isDone = currentIdx >= idx;
+                      const isCurrent = step.key === liveStatus;
+                      return (
+                        <div key={step.key} className="flex items-center gap-3">
+                          <span
+                            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                              isDone
+                                ? 'bg-[#1B7F3B] text-white'
+                                : 'border border-gray-300 bg-white text-gray-400'
+                            }`}
+                          >
+                            {isDone ? '✓' : idx + 1}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p
+                              className={`text-xs font-bold ${
+                                isCurrent ? 'text-[#1B7F3B]' : isDone ? 'text-[#143D22]' : 'text-gray-400'
+                              }`}
+                            >
+                              {step.label}
+                            </p>
+                            {isCurrent && (
+                              <p className="text-[11px] text-gray-600">{step.desc}</p>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               <div className="mt-5 rounded-2xl border border-[#1B7F3B]/15 bg-[#FAFAF7] p-4 text-left text-xs text-gray-700 sm:text-sm">
                 <div className="flex justify-between py-1">
@@ -694,17 +797,56 @@ export default function OrderBasket({
                   </div>
                 </div>
 
-                {/* Send on WhatsApp */}
-                <a
-                  href={buildWhatsAppUrl(whatsappMessage)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={handleSendWhatsApp}
-                  className="mt-5 inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl bg-[#1B7F3B] px-5 py-3.5 text-base font-semibold text-white shadow-md shadow-[#1B7F3B]/20 transition hover:bg-[#14632D]"
-                >
-                  <MessageCircle className="h-5 w-5" aria-hidden="true" />
-                  <span>{t.basket.sendOrder}</span>
-                </a>
+                {submitError && (
+                  <p className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
+                    {submitError}
+                  </p>
+                )}
+
+                {supabaseEnabled ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handlePlaceInAppOrder}
+                      disabled={placingOrder}
+                      className="mt-5 inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl bg-[#1B7F3B] px-5 py-3.5 text-base font-semibold text-white shadow-md shadow-[#1B7F3B]/20 transition hover:bg-[#14632D] disabled:opacity-60"
+                    >
+                      {placingOrder ? (
+                        <>
+                          <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                          <span>Placing Order...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="h-5 w-5" aria-hidden="true" />
+                          <span>Place Order (Pay on Delivery)</span>
+                        </>
+                      )}
+                    </button>
+
+                    <a
+                      href={buildWhatsAppUrl(whatsappMessage)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={handleSendWhatsApp}
+                      className="mt-2.5 inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-2xl border border-[#1B7F3B]/25 bg-white px-4 py-2 text-xs font-semibold text-[#1B7F3B] transition hover:bg-[#E8F5EC]/60"
+                    >
+                      <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                      <span>Or send via WhatsApp</span>
+                    </a>
+                  </>
+                ) : (
+                  <a
+                    href={buildWhatsAppUrl(whatsappMessage)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={handleSendWhatsApp}
+                    className="mt-5 inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl bg-[#1B7F3B] px-5 py-3.5 text-base font-semibold text-white shadow-md shadow-[#1B7F3B]/20 transition hover:bg-[#14632D]"
+                  >
+                    <MessageCircle className="h-5 w-5" aria-hidden="true" />
+                    <span>{t.basket.sendOrder}</span>
+                  </a>
+                )}
 
                 {/* Desktop / Alternate Fallback: Copy Order Summary */}
                 <button

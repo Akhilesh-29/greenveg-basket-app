@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Check,
   Clock,
   ExternalLink,
+  Lock,
   MapPin,
   MessageCircle,
   Pencil,
@@ -17,10 +18,17 @@ import {
   User,
 } from 'lucide-react';
 import config from '../config';
+import {
+  fetchOrdersByIds,
+  isSupabaseConfigured,
+  ORDER_STATUS_BADGE,
+  subscribeToOrders,
+} from '../utils/orders';
 import { formatAddressText } from '../utils/profile';
 import { buildWhatsAppUrl, getQuickOrderMessage } from '../utils/whatsapp';
 import { trackEvent } from '../utils/analytics';
 import FaqSection from './FaqSection';
+import OwnerOrdersModal from './OwnerOrdersModal';
 
 /**
  * Account & Store Hub: zero-friction profile, saved addresses, past orders with
@@ -41,6 +49,36 @@ export default function AccountTab({
   const [nameInput, setNameInput] = useState(profile.name || '');
   const [phoneInput, setPhoneInput] = useState(profile.phone || '');
   const [savedToast, setSavedToast] = useState(false);
+  const [ownerModalOpen, setOwnerModalOpen] = useState(false);
+  const [liveStatuses, setLiveStatuses] = useState({});
+
+  const supabaseEnabled = isSupabaseConfigured();
+
+  useEffect(() => {
+    if (!supabaseEnabled || orderHistory.length === 0) return undefined;
+
+    const ids = orderHistory.slice(0, 5).map((o) => o.orderId).filter(Boolean);
+    if (ids.length === 0) return undefined;
+
+    fetchOrdersByIds(ids)
+      .then((rows) => {
+        const nextMap = {};
+        rows.forEach((r) => {
+          nextMap[r.order_id] = r.status;
+        });
+        setLiveStatuses(nextMap);
+      })
+      .catch(() => {});
+
+    return subscribeToOrders((payload) => {
+      if (payload.new?.order_id && payload.new?.status) {
+        setLiveStatuses((prev) => ({
+          ...prev,
+          [payload.new.order_id]: payload.new.status,
+        }));
+      }
+    });
+  }, [supabaseEnabled, orderHistory]);
 
   const handleSaveIdentity = (e) => {
     e.preventDefault();
@@ -260,42 +298,55 @@ export default function AccountTab({
           </p>
         ) : (
           <div className="mt-3 space-y-2.5">
-            {orderHistory.slice(0, 5).map((order) => (
-              <div
-                key={order.orderId}
-                className="rounded-xl border border-gray-200 bg-[#FAFAF7] p-3"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <p className="text-xs font-extrabold text-[#143D22]">
-                      {order.orderId} · {config.currencySymbol}
-                      {order.estimatedTotal}
-                    </p>
-                    <p className="text-[11px] text-gray-500">
-                      {new Date(order.createdAt).toLocaleDateString('en-IN', {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                      })}{' '}
-                      · {order.items.length} item(s)
-                    </p>
+            {orderHistory.slice(0, 5).map((order) => {
+              const liveStatus = liveStatuses[order.orderId];
+              const badge = liveStatus ? ORDER_STATUS_BADGE[liveStatus] : null;
+              return (
+                <div
+                  key={order.orderId}
+                  className="rounded-xl border border-gray-200 bg-[#FAFAF7] p-3"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <p className="text-xs font-extrabold text-[#143D22]">
+                          {order.orderId} · {config.currencySymbol}
+                          {order.estimatedTotal}
+                        </p>
+                        {badge && (
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${badge.bg} ${badge.text}`}
+                          >
+                            {badge.label}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-gray-500">
+                        {new Date(order.createdAt).toLocaleDateString('en-IN', {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                        })}{' '}
+                        · {order.items.length} item(s)
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => onReorder(order.items)}
+                      className="inline-flex items-center gap-1 rounded-xl bg-[#1B7F3B] px-3 py-1.5 text-xs font-bold text-white shadow-xs active:scale-95"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{t?.app?.account?.reorder || 'Reorder'}</span>
+                    </button>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => onReorder(order.items)}
-                    className="inline-flex items-center gap-1 rounded-xl bg-[#1B7F3B] px-3 py-1.5 text-xs font-bold text-white shadow-xs active:scale-95"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{t?.app?.account?.reorder || 'Reorder'}</span>
-                  </button>
+                  <p className="mt-1.5 line-clamp-1 text-[11px] text-gray-600">
+                    {order.items.map((i) => `${i.name} × ${i.quantity}`).join(', ')}
+                  </p>
                 </div>
-
-                <p className="mt-1.5 line-clamp-1 text-[11px] text-gray-600">
-                  {order.items.map((i) => `${i.name} × ${i.quantity}`).join(', ')}
-                </p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>
@@ -386,6 +437,20 @@ export default function AccountTab({
       <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
         <FaqSection />
       </div>
+
+      {/* 7. Store Owner Dashboard Trigger */}
+      <div className="pt-2 text-center">
+        <button
+          type="button"
+          onClick={() => setOwnerModalOpen(true)}
+          className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-gray-500 transition hover:text-[#1B7F3B]"
+        >
+          <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Store Owner Mode</span>
+        </button>
+      </div>
+
+      {ownerModalOpen && <OwnerOrdersModal onClose={() => setOwnerModalOpen(false)} />}
     </div>
   );
 }

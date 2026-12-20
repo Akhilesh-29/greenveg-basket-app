@@ -83,6 +83,14 @@ const config = {
     dataset: 'production',
     apiVersion: '2024-01-01',
   },
+
+  // Supabase (used for 1-tap in-app orders, live order tracking & Owner Dashboard)
+  // Paste your Project URL and anon key from Supabase -> Project Settings -> API
+  supabase: {
+    url: '',
+    anonKey: '',
+    ownerPin: '1234',
+  },
 };
 
 export default config;

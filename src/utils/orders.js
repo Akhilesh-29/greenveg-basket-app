@@ -1,0 +1,148 @@
+import { createClient } from '@supabase/supabase-js';
+import config from '../config';
+
+let supabaseClient = null;
+
+export function isSupabaseConfigured() {
+  return Boolean(config.supabase?.url?.trim() && config.supabase?.anonKey?.trim());
+}
+
+function getSupabase() {
+  if (!isSupabaseConfigured()) return null;
+  if (!supabaseClient) {
+    supabaseClient = createClient(config.supabase.url.trim(), config.supabase.anonKey.trim());
+  }
+  return supabaseClient;
+}
+
+export const ORDER_STATUS_STEPS = [
+  { key: 'pending', label: 'Order Placed', desc: 'Waiting for store confirmation' },
+  { key: 'confirmed', label: 'Confirmed', desc: 'Store accepted your order' },
+  { key: 'packing', label: 'Packing Fresh', desc: 'Handpicking your items' },
+  { key: 'out_for_delivery', label: 'Out for Delivery', desc: 'Rider is on the way' },
+  { key: 'delivered', label: 'Delivered', desc: 'Enjoy your fresh produce!' },
+];
+
+export const ORDER_STATUS_BADGE = {
+  pending: { label: 'Order Placed', bg: 'bg-amber-100', text: 'text-amber-800' },
+  confirmed: { label: 'Confirmed', bg: 'bg-blue-100', text: 'text-blue-800' },
+  packing: { label: 'Packing Fresh', bg: 'bg-purple-100', text: 'text-purple-800' },
+  out_for_delivery: { label: 'Out for Delivery', bg: 'bg-emerald-100', text: 'text-emerald-800' },
+  delivered: { label: 'Delivered', bg: 'bg-[#E8F5EC]', text: 'text-[#1B7F3B]' },
+  cancelled: { label: 'Cancelled', bg: 'bg-red-100', text: 'text-red-700' },
+};
+
+/**
+ * Inserts a new order into Supabase and returns the created row.
+ */
+export async function createInAppOrder(order) {
+  const client = getSupabase();
+  if (!client) {
+    throw new Error('Supabase is not configured yet.');
+  }
+
+  const payload = {
+    order_id: order.orderId,
+    customer_name: order.customerName,
+    customer_phone: order.customerPhone,
+    fulfillment_type: order.fulfillmentType,
+    address_text: order.addressText || '',
+    map_pin: order.mapPin || '',
+    preferred_slot: order.preferredSlot || '',
+    notes: order.notes || '',
+    items: order.items.map((item) => ({
+      id: item.id,
+      name: item.name,
+      unit: item.unit,
+      price: item.price,
+      quantity: item.quantity,
+    })),
+    subtotal: order.subtotal,
+    delivery_fee: order.deliveryFee,
+    estimated_total: order.estimatedTotal,
+    status: 'pending',
+  };
+
+  const { data, error } = await client
+    .from('orders')
+    .insert(payload)
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+}
+
+/**
+ * Fetches live statuses for a list of local order IDs.
+ */
+export async function fetchOrdersByIds(orderIds) {
+  const client = getSupabase();
+  if (!client || !orderIds || orderIds.length === 0) return [];
+
+  const { data, error } = await client
+    .from('orders')
+    .select('*')
+    .in('order_id', orderIds)
+    .order('created_at', { ascending: false });
+
+  if (error) throw error;
+  return data || [];
+}
+
+/**
+ * Fetches all recent orders for the Owner Dashboard.
+ */
+export async function fetchAllOrders(limit = 50) {
+  const client = getSupabase();
+  if (!client) return [];
+
+  const { data, error } = await client
+    .from('orders')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(limit);
+
+  if (error) throw error;
+  return data || [];
+}
+
+/**
+ * Updates an order's status from the Owner Dashboard.
+ */
+export async function updateOrderStatus(orderId, status) {
+  const client = getSupabase();
+  if (!client) throw new Error('Supabase is not configured yet.');
+
+  const { data, error } = await client
+    .from('orders')
+    .update({ status })
+    .eq('order_id', orderId)
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+}
+
+/**
+ * Subscribes to real-time INSERT/UPDATE events on the orders table.
+ * Returns an unsubscribe function.
+ */
+export function subscribeToOrders(onChange) {
+  const client = getSupabase();
+  if (!client) return () => {};
+
+  const channel = client
+    .channel('orders-realtime')
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'orders' },
+      (payload) => onChange(payload)
+    )
+    .subscribe();
+
+  return () => {
+    client.removeChannel(channel);
+  };
+}
