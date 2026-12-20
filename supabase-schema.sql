@@ -23,6 +23,10 @@ create table if not exists public.orders (
 
 alter table public.orders enable row level security;
 
+-- Grant table privileges to anon role (required for publishable/anon API keys)
+grant usage on schema public to anon;
+grant select, insert, update on public.orders to anon;
+
 -- Allow customers to place new orders
 create policy "Allow public insert orders"
   on public.orders

@@ -87,8 +87,8 @@ const config = {
   // Supabase (used for 1-tap in-app orders, live order tracking & Owner Dashboard)
   // Paste your Project URL and anon key from Supabase -> Project Settings -> API
   supabase: {
-    url: '',
-    anonKey: '',
+    url: 'https://ckruaxghfkzzswqoersd.supabase.co',
+    anonKey: 'sb_publishable_nP8qyyo6yKvJV_z4LpafYg_PAw4s9xh',
     ownerPin: '1234',
   },
 };
