@@ -1,24 +1,25 @@
 import { Home, LayoutGrid, ShoppingBasket, User } from 'lucide-react';
 
 const NAV_ITEMS = [
-  { id: 'home', label: 'Home', Icon: Home },
-  { id: 'categories', label: 'Categories', Icon: LayoutGrid },
-  { id: 'basket', label: 'Basket', Icon: ShoppingBasket },
-  { id: 'account', label: 'Account', Icon: User },
+  { id: 'home', Icon: Home },
+  { id: 'categories', Icon: LayoutGrid },
+  { id: 'basket', Icon: ShoppingBasket },
+  { id: 'account', Icon: User },
 ];
 
 /**
  * Native-style 4-tab bottom navigation bar.
  */
-export default function BottomNav({ activeTab, onChangeTab, basketCount }) {
+export default function BottomNav({ activeTab, onChangeTab, basketCount, t }) {
   return (
     <nav
       aria-label="App navigation"
       className="fixed inset-x-0 bottom-0 z-50 border-t border-gray-200 bg-white/95 backdrop-blur-md"
     >
       <div className="mx-auto grid max-w-4xl grid-cols-4">
-        {NAV_ITEMS.map(({ id, label, Icon }) => {
+        {NAV_ITEMS.map(({ id, Icon }) => {
           const isActive = activeTab === id;
+          const label = t?.app?.tabs?.[id] || id;
           return (
             <button
               key={id}

@@ -11,6 +11,8 @@ export default function ProductCard({
   onUpdateQty,
   compact = false,
   outOfStockLabel = 'Out of Stock',
+  addLabel = 'ADD',
+  soldOutLabel = 'Sold out',
 }) {
   const outOfStock = !product.inStock;
 
@@ -59,7 +61,7 @@ export default function ProductCard({
 
         {outOfStock ? (
           <span className="rounded-lg bg-gray-100 px-2 py-1 text-[10px] font-semibold text-gray-400">
-            Sold out
+            {soldOutLabel}
           </span>
         ) : qty === 0 ? (
           <button
@@ -68,7 +70,7 @@ export default function ProductCard({
             aria-label={`Add ${product.name}`}
             className="inline-flex min-h-[32px] items-center justify-center rounded-lg border border-[#1B7F3B] bg-[#E8F5EC] px-3 py-1 text-xs font-extrabold text-[#1B7F3B] transition active:scale-95 hover:bg-[#1B7F3B] hover:text-white"
           >
-            ADD
+            {addLabel}
           </button>
         ) : (
           <div className="inline-flex min-h-[32px] items-center rounded-lg bg-[#1B7F3B] text-white shadow-xs">

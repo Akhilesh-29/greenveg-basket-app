@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AccountTab from './components/AccountTab';
 import AddressFormModal from './components/AddressFormModal';
 import AppHeader from './components/AppHeader';
@@ -26,6 +26,17 @@ import {
 } from './utils/sanity';
 
 const SANITY_CACHE_KEY = 'greenveg_sanity_cache_v1';
+const BASKET_STORAGE_KEY = 'greenveg_basket_v1';
+
+function loadSavedBasket() {
+  try {
+    const raw = localStorage.getItem(BASKET_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
 
 function loadSanityCache() {
   try {
@@ -54,7 +65,7 @@ const DEFAULT_CATEGORIES = [
 ];
 
 export default function App() {
-  const [basket, setBasket] = useState([]);
+  const [basket, setBasket] = useState(() => loadSavedBasket());
   const [lang, setLang] = useState('en');
   const [activeTab, setActiveTab] = useState('home');
   const [activeCategory, setActiveCategory] = useState('All');
@@ -71,52 +82,91 @@ export default function App() {
     initialCache.categories || null
   );
   const [offers, setOffers] = useState(initialCache.offers || offersData);
+  const [refreshing, setRefreshing] = useState(false);
+  const [justRefreshed, setJustRefreshed] = useState(false);
+
+  const navStateRef = useRef({ addressModalOpen, searchQuery, activeTab });
+  navStateRef.current = { addressModalOpen, searchQuery, activeTab };
 
   useEffect(() => {
-    initAnalytics();
-    const cleanupCapacitor = initCapacitor();
+    try {
+      localStorage.setItem(BASKET_STORAGE_KEY, JSON.stringify(basket));
+    } catch {
+      // Ignore storage quota / privacy mode errors
+    }
+  }, [basket]);
 
-    let cancelled = false;
+  const loadLiveCatalog = useCallback(async (showFeedback = false) => {
+    if (showFeedback) setRefreshing(true);
 
-    const loadLiveCatalog = () => {
-      Promise.all([
+    try {
+      const [sanityItems, sanityCats, sanityOffers] = await Promise.all([
         fetchSanityProducts().catch(() => null),
         fetchSanityCategories().catch(() => null),
         fetchSanityOffers().catch(() => null),
-      ]).then(([sanityItems, sanityCats, sanityOffers]) => {
-        if (cancelled) return;
+      ]);
 
-        const currentCache = loadSanityCache();
-        const updatedCache = { ...currentCache };
+      const currentCache = loadSanityCache();
+      const updatedCache = { ...currentCache };
 
-        if (sanityItems) {
-          setProducts(sanityItems);
-          updatedCache.products = sanityItems;
-        }
-        if (sanityCats) {
-          setSanityCategories(sanityCats);
-          updatedCache.categories = sanityCats;
-        }
-        if (sanityOffers) {
-          setOffers(sanityOffers);
-          updatedCache.offers = sanityOffers;
-        }
+      if (sanityItems) {
+        setProducts(sanityItems);
+        updatedCache.products = sanityItems;
+      }
+      if (sanityCats) {
+        setSanityCategories(sanityCats);
+        updatedCache.categories = sanityCats;
+      }
+      if (sanityOffers) {
+        setOffers(sanityOffers);
+        updatedCache.offers = sanityOffers;
+      }
 
-        if (sanityItems || sanityCats || sanityOffers) {
-          saveSanityCache(updatedCache);
+      if (sanityItems || sanityCats || sanityOffers) {
+        saveSanityCache(updatedCache);
+        if (showFeedback) {
+          setJustRefreshed(true);
+          setTimeout(() => setJustRefreshed(false), 2000);
         }
-      });
-    };
+      }
+    } finally {
+      if (showFeedback) setRefreshing(false);
+    }
+  }, []);
 
-    loadLiveCatalog();
-    window.addEventListener('online', loadLiveCatalog);
+  useEffect(() => {
+    initAnalytics();
+
+    const cleanupCapacitor = initCapacitor({
+      onBackButton: () => {
+        const current = navStateRef.current;
+        if (current.addressModalOpen) {
+          setAddressModalOpen(false);
+          setEditingAddress(null);
+          return true;
+        }
+        if (current.searchQuery.trim()) {
+          setSearchQuery('');
+          return true;
+        }
+        if (current.activeTab !== 'home') {
+          setActiveTab('home');
+          window.scrollTo({ top: 0, behavior: 'instant' });
+          return true;
+        }
+        return false;
+      },
+    });
+
+    loadLiveCatalog(false);
+    const handleOnline = () => loadLiveCatalog(false);
+    window.addEventListener('online', handleOnline);
 
     return () => {
-      cancelled = true;
-      window.removeEventListener('online', loadLiveCatalog);
+      window.removeEventListener('online', handleOnline);
       cleanupCapacitor();
     };
-  }, []);
+  }, [loadLiveCatalog]);
 
   const t = translations[lang] || translations.en;
 
@@ -276,6 +326,7 @@ export default function App() {
           setAddressModalOpen(true);
         }}
         onOpenAccount={() => handleChangeTab('account')}
+        t={t}
       />
 
       <main>
@@ -289,6 +340,9 @@ export default function App() {
             onAdd={handleAddToBasket}
             onUpdateQty={handleUpdateQty}
             onSelectCategory={handleSelectCategoryFromHome}
+            onRefreshCatalog={() => loadLiveCatalog(true)}
+            refreshing={refreshing}
+            justRefreshed={justRefreshed}
             t={t}
           />
         )}
@@ -345,6 +399,7 @@ export default function App() {
             onSelectDefaultAddress={handleSelectDefaultAddress}
             orderHistory={orderHistory}
             onReorder={handleReorder}
+            t={t}
           />
         )}
       </main>
@@ -354,6 +409,7 @@ export default function App() {
           basketCount={basketCount}
           subtotal={subtotal}
           onOpenBasket={() => handleChangeTab('basket')}
+          t={t}
         />
       )}
 
@@ -361,6 +417,7 @@ export default function App() {
         activeTab={activeTab}
         onChangeTab={handleChangeTab}
         basketCount={basketCount}
+        t={t}
       />
 
       {addressModalOpen && (

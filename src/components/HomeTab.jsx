@@ -1,4 +1,4 @@
-import { Sparkles, Tag, ChevronRight, MessageCircle } from 'lucide-react';
+import { Check, ChevronRight, MessageCircle, RefreshCw, Sparkles, Tag } from 'lucide-react';
 import config from '../config';
 import { buildWhatsAppUrl } from '../utils/whatsapp';
 import { trackEvent } from '../utils/analytics';
@@ -25,6 +25,9 @@ export default function HomeTab({
   onAdd,
   onUpdateQty,
   onSelectCategory,
+  onRefreshCatalog,
+  refreshing,
+  justRefreshed,
   t,
 }) {
   const getQty = (id) => basket.find((item) => item.id === id)?.quantity || 0;
@@ -63,6 +66,8 @@ export default function HomeTab({
                 onAdd={onAdd}
                 onUpdateQty={onUpdateQty}
                 outOfStockLabel={t.products.outOfStock}
+                addLabel={t.app.addBtn}
+                soldOutLabel={t.app.soldOut}
               />
             ))}
           </div>
@@ -120,14 +125,14 @@ export default function HomeTab({
       <section aria-label="Shop by Category">
         <div className="mb-2.5 flex items-center justify-between">
           <h2 className="font-heading text-base font-extrabold text-[#143D22]">
-            Shop by Category
+            {t.app.shopByCategory}
           </h2>
           <button
             type="button"
             onClick={() => onSelectCategory('All')}
             className="inline-flex items-center gap-0.5 text-xs font-bold text-[#1B7F3B]"
           >
-            <span>See all</span>
+            <span>{t.app.seeAll}</span>
             <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
@@ -153,13 +158,39 @@ export default function HomeTab({
 
       {/* Fresh Picks Product Grid */}
       <section aria-label="Fresh Picks">
-        <div className="mb-2.5 flex items-center justify-between">
+        <div className="mb-2.5 flex items-center justify-between gap-2">
           <h2 className="font-heading text-base font-extrabold text-[#143D22]">
-            Fresh Picks Today
+            {t.app.freshPicks}
           </h2>
-          <span className="text-xs font-semibold text-gray-500">
-            {products.length} items
-          </span>
+
+          <div className="flex items-center gap-2">
+            {onRefreshCatalog && (
+              <button
+                type="button"
+                onClick={onRefreshCatalog}
+                disabled={refreshing}
+                className="inline-flex items-center gap-1 rounded-full border border-[#1B7F3B]/25 bg-white px-2.5 py-1 text-[11px] font-bold text-[#1B7F3B] transition active:scale-95 disabled:opacity-60"
+              >
+                {justRefreshed ? (
+                  <>
+                    <Check className="h-3 w-3" aria-hidden="true" />
+                    <span>{t.app.updated}</span>
+                  </>
+                ) : (
+                  <>
+                    <RefreshCw
+                      className={`h-3 w-3 ${refreshing ? 'animate-spin' : ''}`}
+                      aria-hidden="true"
+                    />
+                    <span>{t.app.refreshStock}</span>
+                  </>
+                )}
+              </button>
+            )}
+            <span className="text-xs font-semibold text-gray-500">
+              {products.length} items
+            </span>
+          </div>
         </div>
 
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4">
@@ -171,6 +202,8 @@ export default function HomeTab({
               onAdd={onAdd}
               onUpdateQty={onUpdateQty}
               outOfStockLabel={t.products.outOfStock}
+              addLabel={t.app.addBtn}
+              soldOutLabel={t.app.soldOut}
             />
           ))}
         </div>

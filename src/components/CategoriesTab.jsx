@@ -107,7 +107,7 @@ export default function CategoriesTab({
       <div className="min-w-0 flex-1 bg-[#FAFAF7] p-2.5 pb-28 sm:p-4">
         <div className="mb-2.5 flex items-center justify-between">
           <h2 className="font-heading text-sm font-extrabold text-[#143D22] sm:text-base">
-            {activeCategory === 'All' ? 'All Products' : activeCategory}
+            {activeCategory === 'All' ? t.app.allProducts : activeCategory}
           </h2>
           <span className="text-[11px] font-semibold text-gray-500">
             {filteredProducts.length} items
@@ -152,6 +152,8 @@ export default function CategoriesTab({
                 onUpdateQty={onUpdateQty}
                 compact
                 outOfStockLabel={t.products.outOfStock}
+                addLabel={t.app.addBtn}
+                soldOutLabel={t.app.soldOut}
               />
             ))}
           </div>

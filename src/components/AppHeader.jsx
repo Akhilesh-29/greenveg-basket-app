@@ -18,10 +18,11 @@ export default function AppHeader({
   activeAddress,
   onOpenAddress,
   onOpenAccount,
+  t,
 }) {
   const addressPreview = activeAddress
     ? `${activeAddress.label}: ${formatAddressText(activeAddress)}`
-    : `Tap to set delivery address (${config.address.city})`;
+    : `${t.app.setAddress} (${config.address.city})`;
 
   return (
     <header className="sticky top-0 z-40 bg-gradient-to-b from-[#1B7F3B] to-[#166B31] px-4 pt-3 pb-3 text-white shadow-sm">
@@ -32,7 +33,7 @@ export default function AppHeader({
             <div className="flex items-center gap-1.5">
               <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-extrabold tracking-wide text-[#143D22] uppercase">
                 <Zap className="h-3 w-3 fill-current" aria-hidden="true" />
-                Fresh Same-Day
+                {t.app.freshSameDay}
               </span>
               <span className="truncate font-heading text-sm font-extrabold tracking-tight text-white">
                 {config.businessName}
@@ -99,7 +100,7 @@ export default function AppHeader({
               onKeyDown={(e) => {
                 if (e.key === 'Enter') e.currentTarget.blur();
               }}
-              placeholder='Search "tomatoes", "palak", "milk"...'
+              placeholder={t.app.searchPlaceholder}
               aria-label="Search products"
               className="h-10 w-full rounded-xl bg-white py-2 pr-9 pl-10 text-sm font-medium text-gray-900 shadow-xs placeholder:text-gray-400 focus:ring-2 focus:ring-amber-300 focus:outline-none"
             />

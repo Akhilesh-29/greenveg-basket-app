@@ -1,3 +1,4 @@
+import { App as CapApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
@@ -48,7 +49,7 @@ export function openExternalUrl(href) {
  * Safe to call on web — no-ops when not running inside a native container.
  * Returns a cleanup function.
  */
-export function initCapacitor() {
+export function initCapacitor({ onBackButton } = {}) {
   if (!Capacitor.isNativePlatform()) {
     return () => {};
   }
@@ -69,7 +70,21 @@ export function initCapacitor() {
   };
 
   document.addEventListener('click', handleDocumentClick, true);
+
+  let backListenerHandle = null;
+  if (onBackButton) {
+    CapApp.addListener('backButton', () => {
+      const handled = onBackButton();
+      if (!handled) {
+        CapApp.exitApp();
+      }
+    }).then((handle) => {
+      backListenerHandle = handle;
+    });
+  }
+
   return () => {
     document.removeEventListener('click', handleDocumentClick, true);
+    backListenerHandle?.remove?.();
   };
 }

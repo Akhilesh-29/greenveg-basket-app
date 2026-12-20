@@ -35,6 +35,7 @@ export default function AccountTab({
   onSelectDefaultAddress,
   orderHistory,
   onReorder,
+  t,
 }) {
   const [editingIdentity, setEditingIdentity] = useState(!profile.name && !profile.phone);
   const [nameInput, setNameInput] = useState(profile.name || '');
@@ -66,7 +67,7 @@ export default function AccountTab({
             </span>
             <div>
               <h2 className="font-heading text-base font-extrabold text-[#143D22]">
-                {profile.name || 'Your Profile'}
+                {profile.name || t?.app?.account?.yourProfile || 'Your Profile'}
               </h2>
               <p className="text-xs text-gray-500">
                 {profile.phone || 'Saved on this phone for 1-tap checkout'}
@@ -147,7 +148,7 @@ export default function AccountTab({
           <div className="flex items-center gap-2">
             <MapPin className="h-5 w-5 text-[#1B7F3B]" aria-hidden="true" />
             <h2 className="font-heading text-base font-extrabold text-[#143D22]">
-              Saved Addresses
+              {t?.app?.account?.savedAddresses || 'Saved Addresses'}
             </h2>
           </div>
           <button
@@ -156,7 +157,7 @@ export default function AccountTab({
             className="inline-flex items-center gap-1 rounded-xl bg-[#E8F5EC] px-3 py-1.5 text-xs font-bold text-[#1B7F3B]"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Add New</span>
+            <span>{t?.app?.account?.addNew || 'Add New'}</span>
           </button>
         </div>
 
@@ -249,7 +250,7 @@ export default function AccountTab({
         <div className="flex items-center gap-2">
           <ShoppingBag className="h-5 w-5 text-[#1B7F3B]" aria-hidden="true" />
           <h2 className="font-heading text-base font-extrabold text-[#143D22]">
-            Past Orders
+            {t?.app?.account?.pastOrders || 'Past Orders'}
           </h2>
         </div>
 
@@ -286,7 +287,7 @@ export default function AccountTab({
                     className="inline-flex items-center gap-1 rounded-xl bg-[#1B7F3B] px-3 py-1.5 text-xs font-bold text-white shadow-xs active:scale-95"
                   >
                     <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Reorder</span>
+                    <span>{t?.app?.account?.reorder || 'Reorder'}</span>
                   </button>
                 </div>
 
