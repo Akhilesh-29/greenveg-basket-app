@@ -26,6 +26,7 @@ export default function OwnerOrdersModal({ onClose }) {
   const [pinError, setPinError] = useState('');
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [fetchError, setFetchError] = useState('');
   const [updatingId, setUpdatingId] = useState(null);
 
   const supabaseEnabled = isSupabaseConfigured();
@@ -33,9 +34,12 @@ export default function OwnerOrdersModal({ onClose }) {
   const loadOrders = useCallback(async () => {
     if (!supabaseEnabled) return;
     setLoading(true);
+    setFetchError('');
     try {
       const data = await fetchAllOrders();
       setOrders(data);
+    } catch (err) {
+      setFetchError(err?.message || 'Could not load orders. Check internet connection.');
     } finally {
       setLoading(false);
     }
@@ -62,11 +66,14 @@ export default function OwnerOrdersModal({ onClose }) {
 
   const handleStatusChange = async (orderId, nextStatus) => {
     setUpdatingId(orderId);
+    setFetchError('');
     try {
       await updateOrderStatus(orderId, nextStatus);
       setOrders((prev) =>
         prev.map((o) => (o.order_id === orderId ? { ...o, status: nextStatus } : o))
       );
+    } catch (err) {
+      setFetchError(err?.message || 'Could not update order status.');
     } finally {
       setUpdatingId(null);
     }
@@ -74,7 +81,7 @@ export default function OwnerOrdersModal({ onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 sm:items-center sm:p-4"
+      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/55 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Store Owner Orders"
@@ -151,7 +158,17 @@ export default function OwnerOrdersModal({ onClose }) {
               </button>
             </div>
 
-            {orders.length === 0 ? (
+            {fetchError && (
+              <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
+                {fetchError}
+              </p>
+            )}
+
+            {loading && orders.length === 0 ? (
+              <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center text-xs font-semibold text-gray-500">
+                Loading orders...
+              </div>
+            ) : orders.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center text-xs text-gray-500">
                 No in-app orders yet.
               </div>
