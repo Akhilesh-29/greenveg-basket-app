@@ -550,22 +550,26 @@ export default function OrderBasket({
         </div>
       </div>
 
-      {/* 3. Delivery / Pickup & Address Card */}
-      <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.03)] space-y-3.5">
-        {!session && supabaseEnabled && onOpenLogin && (
-          <div className="flex items-center justify-between gap-2 rounded-xl border border-[#1B7F3B]/25 bg-[#E8F5EC]/60 px-3 py-2.5 text-xs">
-            <span className="font-semibold text-[#143D22]">
-              Sign in / Sign up with OTP to place your order
-            </span>
-            <button
-              type="button"
-              onClick={() => onOpenLogin(true)}
-              className="shrink-0 rounded-lg bg-[#1B7F3B] px-3 py-1.5 text-[11px] font-bold text-white"
-            >
-              Sign In
-            </button>
-          </div>
-        )}
+      {/* 3. Delivery / Pickup & Address Card (gated behind Sign In when Supabase is active) */}
+      {!session && supabaseEnabled && onOpenLogin ? (
+        <div className="rounded-2xl border border-[#1B7F3B]/20 bg-white p-5 text-center shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
+          <h3 className="font-heading text-base font-extrabold text-[#143D22]">
+            Sign in to Complete Your Order
+          </h3>
+          <p className="mx-auto mt-1 max-w-xs text-xs text-gray-500">
+            Verify your mobile number with OTP to select your delivery address and place your
+            order.
+          </p>
+          <button
+            type="button"
+            onClick={() => onOpenLogin(true)}
+            className="mt-4 inline-flex min-h-[44px] w-full items-center justify-center rounded-2xl bg-[#1B7F3B] px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-[#1B7F3B]/20 transition active:scale-[0.99]"
+          >
+            Sign In / New Sign Up
+          </button>
+        </div>
+      ) : (
+        <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.03)] space-y-3.5">
 
         {/* Fulfillment Toggle */}
         <div className="grid grid-cols-2 gap-2">
@@ -752,7 +756,8 @@ export default function OrderBasket({
           aria-label="Order notes"
           className="min-h-[38px] w-full rounded-xl border border-gray-200 bg-[#FAFAF7] px-3 py-2 text-xs focus:border-[#1B7F3B] focus:bg-white focus:outline-none"
         />
-      </div>
+        </div>
+      )}
 
       {/* 4. Bill Details & Place Order Card */}
       <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.03)]">

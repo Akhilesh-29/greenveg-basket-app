@@ -168,28 +168,30 @@ export default function AccountTab({
             )}
 
             {editingName && (
-              <form onSubmit={handleSaveName} className="mt-3 flex gap-2">
+              <form onSubmit={handleSaveName} className="mt-3 space-y-2">
                 <input
                   type="text"
                   value={nameInput}
                   onChange={(e) => setNameInput(e.target.value)}
                   placeholder="Your Full Name"
                   aria-label="Your Full Name"
-                  className="min-h-[40px] flex-1 rounded-xl border border-gray-200 bg-[#FAFAF7] px-3 py-2 text-sm text-gray-900 focus:border-[#1B7F3B] focus:bg-white focus:outline-none"
+                  className="min-h-[40px] w-full min-w-0 rounded-xl border border-gray-200 bg-[#FAFAF7] px-3 py-2 text-sm text-gray-900 focus:border-[#1B7F3B] focus:bg-white focus:outline-none"
                 />
-                <button
-                  type="submit"
-                  className="min-h-[40px] rounded-xl bg-[#1B7F3B] px-4 py-2 text-xs font-bold text-white"
-                >
-                  Save
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setEditingName(false)}
-                  className="min-h-[40px] rounded-xl border border-gray-200 px-3 py-2 text-xs font-bold text-gray-600"
-                >
-                  Cancel
-                </button>
+                <div className="flex gap-2">
+                  <button
+                    type="submit"
+                    className="min-h-[38px] flex-1 rounded-xl bg-[#1B7F3B] px-4 py-2 text-xs font-bold text-white"
+                  >
+                    Save
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditingName(false)}
+                    className="min-h-[38px] rounded-xl border border-gray-200 px-4 py-2 text-xs font-bold text-gray-600"
+                  >
+                    Cancel
+                  </button>
+                </div>
               </form>
             )}
           </section>
