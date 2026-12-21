@@ -21,6 +21,7 @@ export default function HomeTab({
   onRefreshCatalog,
   refreshing,
   justRefreshed,
+  activeOrder,
   activeOrderStatus,
   onOpenActiveOrder,
   buyAgainProducts = [],
