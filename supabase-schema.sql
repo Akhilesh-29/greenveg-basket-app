@@ -61,8 +61,12 @@ create table if not exists public.customers (
   name text not null default '',
   phone text not null default '',
   fcm_token text not null default '',
+  wishlist jsonb not null default '[]'::jsonb,
   updated_at timestamptz not null default now()
 );
+
+alter table public.customers
+  add column if not exists wishlist jsonb not null default '[]'::jsonb;
 
 alter table public.customers enable row level security;
 grant select, insert, update on public.customers to authenticated;

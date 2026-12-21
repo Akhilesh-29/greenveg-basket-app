@@ -75,7 +75,7 @@ export async function signOutCustomer() {
 /**
  * Upserts the logged-in customer's name, phone, and optional FCM token in Supabase.
  */
-export async function syncCustomerProfileToCloud(userId, { name, phone, fcmToken }) {
+export async function syncCustomerProfileToCloud(userId, { name, phone, fcmToken, wishlist }) {
   const client = getSupabase();
   if (!client || !userId) return;
 
@@ -86,6 +86,7 @@ export async function syncCustomerProfileToCloud(userId, { name, phone, fcmToken
   if (name !== undefined) updates.name = name;
   if (phone !== undefined) updates.phone = phone;
   if (fcmToken !== undefined) updates.fcm_token = fcmToken;
+  if (wishlist !== undefined) updates.wishlist = wishlist;
 
   await client.from('customers').upsert(updates, { onConflict: 'id' });
 }
@@ -121,6 +122,7 @@ export async function fetchCloudCustomerData(userId) {
   return {
     name: customer?.name || '',
     phone: customer?.phone || '',
+    wishlist: Array.isArray(customer?.wishlist) ? customer.wishlist : [],
     addresses: mappedAddresses,
     defaultAddressId: defaultAddr?.id || null,
   };

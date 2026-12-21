@@ -318,6 +318,11 @@ export default function App() {
           saveProfile(next);
           return next;
         });
+        if (Array.isArray(cloudProfile.wishlist) && cloudProfile.wishlist.length > 0) {
+          setWishlistIds((prev) =>
+            Array.from(new Set([...cloudProfile.wishlist, ...prev]))
+          );
+        }
       }
 
       if (Array.isArray(cloudOrders) && cloudOrders.length > 0) {
@@ -375,11 +380,15 @@ export default function App() {
       return;
     }
     triggerLightHaptic();
-    setWishlistIds((prev) =>
-      prev.includes(productId)
+    setWishlistIds((prev) => {
+      const next = prev.includes(productId)
         ? prev.filter((id) => id !== productId)
-        : [productId, ...prev]
-    );
+        : [productId, ...prev];
+      if (session?.user?.id) {
+        syncCustomerProfileToCloud(session.user.id, { wishlist: next }).catch(() => {});
+      }
+      return next;
+    });
   };
 
   useEffect(() => {
