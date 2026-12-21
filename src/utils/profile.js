@@ -122,40 +122,118 @@ export function updateOrderStatusInHistory(orderId, status) {
 }
 
 /**
- * Requests GPS coordinates via Capacitor Geolocation (or browser fallback)
- * and returns a shareable Google Maps pin URL.
+ * Reverse-geocodes lat/lng to a human-readable street & area using OpenStreetMap Nominatim.
+ * Fails gracefully if offline or rate-limited.
  */
-export async function getCurrentGpsPinUrl() {
+async function reverseGeocode(lat, lng) {
+  try {
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`,
+      { headers: { Accept: 'application/json' } }
+    );
+    if (!res.ok) return null;
+    const data = await res.json();
+    const addr = data?.address || {};
+
+    const streetParts = [
+      addr.house_number,
+      addr.road || addr.pedestrian || addr.residential,
+      addr.neighbourhood || addr.quarter,
+    ].filter(Boolean);
+
+    const areaParts = [
+      addr.suburb || addr.city_district || addr.town || addr.village || addr.city,
+      addr.postcode,
+    ].filter(Boolean);
+
+    return {
+      street: streetParts.join(', '),
+      area: areaParts.join(' - '),
+      displayName: data?.display_name || '',
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Extracts lat,lng from a Google Maps pin URL (e.g. https://maps.google.com/?q=12.97,77.64).
+ */
+export function parseCoordsFromMapPin(mapPin) {
+  if (!mapPin) return null;
+  const match = String(mapPin).match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/);
+  if (!match) return null;
+  return { lat: match[1], lng: match[2] };
+}
+
+/**
+ * Requests GPS coordinates via Capacitor Geolocation (or browser fallback),
+ * reverse-geocodes the address, and returns { lat, lng, mapPin, street, area, displayName }.
+ */
+export async function getCurrentGpsPinData() {
+  let lat;
+  let lng;
+
   if (Capacitor.isNativePlatform()) {
     const perms = await Geolocation.checkPermissions();
     if (perms.location !== 'granted' && perms.coarseLocation !== 'granted') {
       const requested = await Geolocation.requestPermissions();
       if (requested.location !== 'granted' && requested.coarseLocation !== 'granted') {
-        throw new Error('Location permission denied');
+        const err = new Error('PERMISSION_DENIED');
+        err.code = 'PERMISSION_DENIED';
+        throw err;
       }
     }
-    const pos = await Geolocation.getCurrentPosition({
-      enableHighAccuracy: true,
-      timeout: 12000,
+
+    let pos;
+    try {
+      pos = await Geolocation.getCurrentPosition({
+        enableHighAccuracy: true,
+        timeout: 8000,
+        maximumAge: 10000,
+      });
+    } catch (firstErr) {
+      const msg = String(firstErr?.message || '').toLowerCase();
+      if (msg.includes('not enabled') || msg.includes('disabled') || msg.includes('location services')) {
+        const err = new Error('GPS_DISABLED');
+        err.code = 'GPS_DISABLED';
+        throw err;
+      }
+      // Fallback to network/coarse location if high-accuracy GPS times out indoors
+      pos = await Geolocation.getCurrentPosition({
+        enableHighAccuracy: false,
+        timeout: 8000,
+        maximumAge: 30000,
+      });
+    }
+
+    lat = pos.coords.latitude.toFixed(6);
+    lng = pos.coords.longitude.toFixed(6);
+  } else {
+    if (!navigator?.geolocation) {
+      throw new Error('Geolocation not supported');
+    }
+
+    const coords = await new Promise((resolve, reject) => {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => resolve(pos.coords),
+        (err) => reject(err),
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 10000 }
+      );
     });
-    const lat = pos.coords.latitude.toFixed(6);
-    const lng = pos.coords.longitude.toFixed(6);
-    return `https://maps.google.com/?q=${lat},${lng}`;
+    lat = coords.latitude.toFixed(6);
+    lng = coords.longitude.toFixed(6);
   }
 
-  if (!navigator?.geolocation) {
-    throw new Error('Geolocation not supported');
-  }
+  const mapPin = `https://maps.google.com/?q=${lat},${lng}`;
+  const geo = await reverseGeocode(lat, lng);
 
-  return new Promise((resolve, reject) => {
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const lat = pos.coords.latitude.toFixed(6);
-        const lng = pos.coords.longitude.toFixed(6);
-        resolve(`https://maps.google.com/?q=${lat},${lng}`);
-      },
-      (err) => reject(err),
-      { enableHighAccuracy: true, timeout: 12000 }
-    );
-  });
+  return {
+    lat,
+    lng,
+    mapPin,
+    street: geo?.street || '',
+    area: geo?.area || '',
+    displayName: geo?.displayName || '',
+  };
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Briefcase, Check, Home, Loader2, LocateFixed, MapPin, X } from 'lucide-react';
+import { Briefcase, Check, ExternalLink, Home, Loader2, LocateFixed, MapPin, X } from 'lucide-react';
 import config from '../config';
-import { getCurrentGpsPinUrl } from '../utils/profile';
+import { getCurrentGpsPinData, parseCoordsFromMapPin } from '../utils/profile';
 
 const LABELS = [
   { id: 'Home', Icon: Home },
@@ -19,18 +19,37 @@ export default function AddressFormModal({ initialAddress, onSave, onClose }) {
   const [street, setStreet] = useState(initialAddress?.street || '');
   const [area, setArea] = useState(initialAddress?.area || '');
   const [mapPin, setMapPin] = useState(initialAddress?.mapPin || '');
+  const [detectedAddress, setDetectedAddress] = useState('');
   const [locating, setLocating] = useState(false);
   const [gpsError, setGpsError] = useState('');
   const [error, setError] = useState('');
+
+  const coords = parseCoordsFromMapPin(mapPin);
 
   const handleUseGps = async () => {
     setLocating(true);
     setGpsError('');
     try {
-      const pinUrl = await getCurrentGpsPinUrl();
-      setMapPin(pinUrl);
-    } catch {
-      setGpsError('Could not get GPS location. Please enable location permission or type your address.');
+      const gps = await getCurrentGpsPinData();
+      setMapPin(gps.mapPin);
+      if (gps.displayName) setDetectedAddress(gps.displayName);
+      if (gps.street && !street.trim()) setStreet(gps.street);
+      if (gps.area && !area.trim()) setArea(gps.area);
+    } catch (err) {
+      const msg = String(err?.message || '').toLowerCase();
+      if (err?.code === 'GPS_DISABLED' || msg.includes('not enabled') || msg.includes('disabled')) {
+        setGpsError(
+          'Your phone Location (GPS) is turned OFF. Swipe down from the top of your screen, turn on Location, and tap Retry.'
+        );
+      } else if (err?.code === 'PERMISSION_DENIED' || err?.code === 1 || msg.includes('denied')) {
+        setGpsError(
+          'Location permission is denied. Enable Location in Android Settings → Apps → GREENVEG BASKET → Permissions.'
+        );
+      } else {
+        setGpsError(
+          'Could not get GPS location. Please turn on Location in your phone settings and try again.'
+        );
+      }
     } finally {
       setLocating(false);
     }
@@ -126,7 +145,36 @@ export default function AddressFormModal({ initialAddress, onSave, onClose }) {
                 </>
               )}
             </button>
-            {gpsError && <p className="mt-1 text-[11px] text-red-600">{gpsError}</p>}
+            {gpsError && (
+              <p className="mt-1.5 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[11px] font-semibold text-red-700">
+                {gpsError}
+              </p>
+            )}
+
+            {coords && (
+              <div className="mt-2.5 overflow-hidden rounded-xl border border-[#1B7F3B]/20 bg-[#FAFAF7]">
+                <iframe
+                  title="Pinned delivery location"
+                  src={`https://maps.google.com/maps?q=${coords.lat},${coords.lng}&z=16&output=embed`}
+                  className="h-36 w-full border-0"
+                  loading="lazy"
+                />
+                <div className="flex items-center justify-between gap-2 px-3 py-2 text-[11px]">
+                  <span className="line-clamp-2 text-gray-600">
+                    {detectedAddress || `Pinned: ${coords.lat}, ${coords.lng}`}
+                  </span>
+                  <a
+                    href={mapPin}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex shrink-0 items-center gap-1 font-bold text-[#1B7F3B]"
+                  >
+                    <span>Open Map</span>
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </a>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Flat / House No */}
