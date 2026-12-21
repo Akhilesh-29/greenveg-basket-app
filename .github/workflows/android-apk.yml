@@ -1,4 +1,4 @@
-name: Build Android Debug APK
+name: Build Android APK & Play Store AAB
 
 on:
   push:
@@ -9,7 +9,7 @@ on:
 
 jobs:
   build-android:
-    name: Build GREENVEG BASKET APK
+    name: Build GREENVEG BASKET APK & AAB
     runs-on: ubuntu-latest
 
     steps:
@@ -48,4 +48,34 @@ jobs:
         with:
           name: greenveg-basket-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Decode Release Keystore
+        if: ${{ secrets.KEYSTORE_BASE64 != '' }}
+        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > android/app/release.keystore
+
+      - name: Build Signed Release AAB & APK
+        if: ${{ secrets.KEYSTORE_BASE64 != '' }}
+        working-directory: android
+        env:
+          KEYSTORE_FILE: release.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew bundleRelease assembleRelease
+
+      - name: Upload Signed Release AAB (Play Store)
+        if: ${{ secrets.KEYSTORE_BASE64 != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: greenveg-basket-release-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+
+      - name: Upload Signed Release APK
+        if: ${{ secrets.KEYSTORE_BASE64 != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: greenveg-basket-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
