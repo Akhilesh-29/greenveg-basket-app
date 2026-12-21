@@ -1,16 +1,26 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, CheckCircle2, Loader2, ShieldCheck, Smartphone, X } from 'lucide-react';
-import { sendPhoneOtp, verifyPhoneOtp } from '../utils/auth';
+import { checkPhoneRegistered, sendPhoneOtp, verifyPhoneOtp } from '../utils/auth';
 
 /**
- * Zepto/Blinkit-style Phone + OTP login modal with a prominent "Skip / Continue as Guest" option.
+ * Zepto/Blinkit-style Phone + OTP Sign In / Sign Up modal.
+ * Checks if a mobile number is already registered during Sign Up.
  */
-export default function LoginModal({ onSuccess, onSkip, onClose }) {
+export default function LoginModal({
+  onSuccess,
+  onSkip,
+  onClose,
+  allowSkip = true,
+  promptReason = '',
+}) {
+  const [mode, setMode] = useState('signin'); // 'signin' | 'signup'
   const [step, setStep] = useState('phone'); // 'phone' | 'otp'
+  const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [infoNotice, setInfoNotice] = useState('');
   const [resendTimer, setResendTimer] = useState(0);
 
   useEffect(() => {
@@ -23,24 +33,41 @@ export default function LoginModal({ onSuccess, onSkip, onClose }) {
 
   const handleSendOtp = async (e) => {
     e?.preventDefault();
+    setError('');
+    setInfoNotice('');
+
+    if (mode === 'signup' && !fullName.trim()) {
+      setError('Please enter your full name.');
+      return;
+    }
     if (cleanDigits.length < 10) {
       setError('Please enter a valid 10-digit mobile number.');
       return;
     }
+
     setLoading(true);
-    setError('');
     try {
+      if (mode === 'signup') {
+        const exists = await checkPhoneRegistered(cleanDigits);
+        if (exists) {
+          setMode('signin');
+          setInfoNotice(
+            'User already exists with this mobile number! Switched to Sign In — tap Continue with OTP.'
+          );
+          setLoading(false);
+          return;
+        }
+      }
+
       await sendPhoneOtp(cleanDigits);
       setStep('otp');
       setResendTimer(30);
     } catch (err) {
       const msg = String(err?.message || '');
       if (msg.toLowerCase().includes('provider') || msg.toLowerCase().includes('sms')) {
-        setError(
-          'SMS OTP is not enabled on the server yet. Tap "Continue as Guest" below to shop normally!'
-        );
+        setError('SMS OTP is not enabled on the server yet.');
       } else {
-        setError(msg || 'Could not send OTP right now. You can continue as Guest.');
+        setError(msg || 'Could not send OTP right now. Please try again.');
       }
     } finally {
       setLoading(false);
@@ -57,7 +84,7 @@ export default function LoginModal({ onSuccess, onSkip, onClose }) {
     setError('');
     try {
       const data = await verifyPhoneOtp(cleanDigits, otp.trim());
-      onSuccess?.(data?.session || null, cleanDigits);
+      onSuccess?.(data?.session || null, cleanDigits, fullName.trim());
     } catch (err) {
       setError(err?.message || 'Invalid OTP. Please check and try again.');
     } finally {
@@ -80,49 +107,119 @@ export default function LoginModal({ onSuccess, onSkip, onClose }) {
             </span>
             <div>
               <h3 className="font-heading text-lg font-extrabold text-[#143D22]">
-                {step === 'phone' ? 'Login or Sign Up' : 'Verify OTP'}
+                {step === 'otp'
+                  ? 'Verify OTP'
+                  : mode === 'signup'
+                    ? 'Create Account'
+                    : 'Sign In'}
               </h3>
               <p className="text-xs text-gray-500">
-                {step === 'phone'
-                  ? 'Save addresses & orders across phones'
-                  : `Sent to +91 ${cleanDigits}`}
+                {step === 'otp'
+                  ? `Sent to +91 ${cleanDigits}`
+                  : promptReason || 'Save addresses & track your orders'}
               </p>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close login"
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-gray-600"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          {allowSkip && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close login"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-gray-600"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
         </div>
 
+        {/* Sign In / Sign Up Tabs */}
+        {step === 'phone' && (
+          <div className="mt-4 grid grid-cols-2 rounded-xl bg-[#FAFAF7] p-1 border border-gray-200">
+            <button
+              type="button"
+              onClick={() => {
+                setMode('signin');
+                setError('');
+                setInfoNotice('');
+              }}
+              className={`rounded-lg py-2 text-xs font-extrabold transition ${
+                mode === 'signin'
+                  ? 'bg-[#1B7F3B] text-white shadow-xs'
+                  : 'text-gray-600'
+              }`}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('signup');
+                setError('');
+                setInfoNotice('');
+              }}
+              className={`rounded-lg py-2 text-xs font-extrabold transition ${
+                mode === 'signup'
+                  ? 'bg-[#1B7F3B] text-white shadow-xs'
+                  : 'text-gray-600'
+              }`}
+            >
+              New Sign Up
+            </button>
+          </div>
+        )}
+
         {step === 'phone' ? (
-          <form onSubmit={handleSendOtp} className="mt-5 space-y-3">
-            <label htmlFor="otp-phone" className="block text-xs font-bold text-[#143D22]">
-              Mobile Number
-            </label>
-            <div className="flex items-center overflow-hidden rounded-xl border border-gray-200 bg-[#FAFAF7] focus-within:border-[#1B7F3B] focus-within:bg-white">
-              <span className="border-r border-gray-200 px-3 py-2.5 text-sm font-bold text-gray-700">
-                +91
-              </span>
-              <input
-                id="otp-phone"
-                type="tel"
-                inputMode="numeric"
-                maxLength={10}
-                value={phone}
-                onChange={(e) => {
-                  setPhone(e.target.value.replace(/\D/g, ''));
-                  setError('');
-                }}
-                placeholder="10-digit mobile number"
-                className="min-h-[44px] w-full bg-transparent px-3 py-2 text-sm font-semibold text-gray-900 focus:outline-none"
-              />
+          <form onSubmit={handleSendOtp} className="mt-4 space-y-3">
+            {mode === 'signup' && (
+              <div>
+                <label htmlFor="otp-name" className="block text-xs font-bold text-[#143D22]">
+                  Full Name *
+                </label>
+                <input
+                  id="otp-name"
+                  type="text"
+                  value={fullName}
+                  onChange={(e) => {
+                    setFullName(e.target.value);
+                    setError('');
+                  }}
+                  placeholder="Enter your name"
+                  className="mt-1 min-h-[42px] w-full rounded-xl border border-gray-200 bg-[#FAFAF7] px-3.5 py-2 text-sm font-medium text-gray-900 focus:border-[#1B7F3B] focus:bg-white focus:outline-none"
+                />
+              </div>
+            )}
+
+            <div>
+              <label htmlFor="otp-phone" className="block text-xs font-bold text-[#143D22]">
+                Mobile Number *
+              </label>
+              <div className="mt-1 flex items-center overflow-hidden rounded-xl border border-gray-200 bg-[#FAFAF7] focus-within:border-[#1B7F3B] focus-within:bg-white">
+                <span className="border-r border-gray-200 px-3 py-2.5 text-sm font-bold text-gray-700">
+                  +91
+                </span>
+                <input
+                  id="otp-phone"
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={10}
+                  value={phone}
+                  onChange={(e) => {
+                    setPhone(e.target.value.replace(/\D/g, ''));
+                    setError('');
+                    setInfoNotice('');
+                  }}
+                  placeholder="10-digit mobile number"
+                  className="min-h-[44px] w-full bg-transparent px-3 py-2 text-sm font-semibold text-gray-900 focus:outline-none"
+                />
+              </div>
             </div>
+
+            {infoNotice && (
+              <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">
+                {infoNotice}
+              </p>
+            )}
 
             {error && (
               <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
@@ -149,7 +246,7 @@ export default function LoginModal({ onSuccess, onSkip, onClose }) {
             </button>
           </form>
         ) : (
-          <form onSubmit={handleVerifyOtp} className="mt-5 space-y-3">
+          <form onSubmit={handleVerifyOtp} className="mt-4 space-y-3">
             <label htmlFor="otp-code" className="block text-xs font-bold text-[#143D22]">
               6-Digit OTP
             </label>
@@ -186,7 +283,7 @@ export default function LoginModal({ onSuccess, onSkip, onClose }) {
               ) : (
                 <>
                   <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                  <span>Verify &amp; Login</span>
+                  <span>Verify &amp; {mode === 'signup' ? 'Create Account' : 'Sign In'}</span>
                 </>
               )}
             </button>
@@ -215,20 +312,21 @@ export default function LoginModal({ onSuccess, onSkip, onClose }) {
           </form>
         )}
 
-        {/* Prominent Skip / Guest option */}
-        <div className="mt-4 border-t border-gray-100 pt-3 text-center">
-          <button
-            type="button"
-            onClick={onSkip}
-            className="inline-flex min-h-[40px] w-full items-center justify-center rounded-xl border border-gray-200 bg-[#FAFAF7] px-4 py-2 text-xs font-bold text-gray-700 transition hover:bg-gray-100"
-          >
-            Skip for now · Continue as Guest
-          </button>
-          <p className="mt-2 inline-flex items-center gap-1 text-[10px] text-gray-400">
-            <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-            <span>Your details stay private on your device &amp; account</span>
-          </p>
-        </div>
+        {allowSkip && (
+          <div className="mt-4 border-t border-gray-100 pt-3 text-center">
+            <button
+              type="button"
+              onClick={onSkip}
+              className="inline-flex min-h-[40px] w-full items-center justify-center rounded-xl border border-gray-200 bg-[#FAFAF7] px-4 py-2 text-xs font-bold text-gray-700 transition hover:bg-gray-100"
+            >
+              Skip &amp; Browse Catalog
+            </button>
+            <p className="mt-2 inline-flex items-center gap-1 text-[10px] text-gray-400">
+              <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+              <span>Login is required only when placing an order</span>
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );

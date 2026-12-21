@@ -102,6 +102,7 @@ export default function App() {
   const [reorderNotice, setReorderNotice] = useState('');
   const [session, setSession] = useState(null);
   const [loginModalOpen, setLoginModalOpen] = useState(false);
+  const [loginMandatory, setLoginMandatory] = useState(false);
 
   const initialCache = useMemo(() => loadSanityCache(), []);
   const [products, setProducts] = useState(initialCache.products || productsData);
@@ -653,7 +654,10 @@ export default function App() {
               onBrowseProducts={() => handleChangeTab('home')}
               profile={profile}
               session={session}
-              onOpenLogin={() => setLoginModalOpen(true)}
+              onOpenLogin={(mandatory = false) => {
+                setLoginMandatory(Boolean(mandatory));
+                setLoginModalOpen(true);
+              }}
               activeAddress={activeAddress}
               onSelectAddress={handleSelectDefaultAddress}
               onOpenAddressModal={() => {
@@ -670,10 +674,18 @@ export default function App() {
           <AccountTab
             profile={profile}
             session={session}
-            onOpenLogin={() => setLoginModalOpen(true)}
+            onOpenLogin={() => {
+              setLoginMandatory(false);
+              setLoginModalOpen(true);
+            }}
             onSignOut={async () => {
               await signOutCustomer();
               clearLocalUserData();
+              try {
+                localStorage.removeItem(LOGIN_SKIPPED_KEY);
+              } catch {
+                // Ignore storage errors
+              }
               setSession(null);
               setProfile({
                 name: '',
@@ -683,6 +695,8 @@ export default function App() {
               });
               setOrderHistory([]);
               setLiveStatuses({});
+              setLoginMandatory(false);
+              setLoginModalOpen(true);
             }}
             onUpdateProfile={updateAndPersistProfile}
             onAddAddress={() => {
@@ -743,15 +757,33 @@ export default function App() {
 
       {loginModalOpen && (
         <LoginModal
-          onSuccess={(newSession, phoneDigits) => {
+          allowSkip={!loginMandatory}
+          promptReason={
+            loginMandatory
+              ? 'Sign in or create an account to place your order'
+              : ''
+          }
+          onSuccess={(newSession, phoneDigits, signedUpName) => {
             if (newSession) setSession(newSession);
-            if (phoneDigits) {
-              updateAndPersistProfile((prev) => ({
-                ...prev,
-                phone: prev.phone || phoneDigits,
-              }));
+            if (phoneDigits || signedUpName) {
+              setProfile((prev) => {
+                const next = {
+                  ...prev,
+                  name: signedUpName || prev.name,
+                  phone: phoneDigits || prev.phone,
+                };
+                saveProfile(next);
+                if (newSession?.user?.id) {
+                  syncCustomerProfileToCloud(newSession.user.id, {
+                    name: next.name,
+                    phone: next.phone,
+                  }).catch(() => {});
+                }
+                return next;
+              });
             }
             setLoginModalOpen(false);
+            setLoginMandatory(false);
           }}
           onSkip={() => {
             try {
@@ -760,6 +792,7 @@ export default function App() {
               // Ignore storage errors
             }
             setLoginModalOpen(false);
+            setLoginMandatory(false);
           }}
           onClose={() => {
             try {
@@ -768,6 +801,7 @@ export default function App() {
               // Ignore storage errors
             }
             setLoginModalOpen(false);
+            setLoginMandatory(false);
           }}
         />
       )}

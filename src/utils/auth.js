@@ -11,6 +11,21 @@ export function normalizeIndianPhone(input) {
   return `+91${digits}`;
 }
 
+export async function checkPhoneRegistered(phoneInput) {
+  const client = getSupabase();
+  if (!client) return false;
+  try {
+    const normalized = normalizeIndianPhone(phoneInput);
+    const { data, error } = await client.rpc('phone_exists', {
+      phone_input: normalized,
+    });
+    if (error) return false;
+    return Boolean(data);
+  } catch {
+    return false;
+  }
+}
+
 export async function sendPhoneOtp(phoneInput) {
   const client = getSupabase();
   if (!client) throw new Error('Supabase is not configured.');

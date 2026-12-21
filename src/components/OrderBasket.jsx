@@ -81,7 +81,6 @@ export default function OrderBasket({
   const [orderSubmitted, setOrderSubmitted] = useState(false);
   const [submittedSummary, setSubmittedSummary] = useState(null);
   const [placingOrder, setPlacingOrder] = useState(false);
-  const [guestCheckoutConfirmed, setGuestCheckoutConfirmed] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [liveStatus, setLiveStatus] = useState('pending');
   const supabaseEnabled = isSupabaseConfigured();
@@ -194,9 +193,8 @@ export default function OrderBasket({
   };
 
   const handlePlaceInAppOrder = async () => {
-    if (!session && supabaseEnabled && onOpenLogin && !guestCheckoutConfirmed) {
-      setGuestCheckoutConfirmed(true);
-      onOpenLogin();
+    if (!session && supabaseEnabled && onOpenLogin) {
+      onOpenLogin(true);
       return;
     }
 

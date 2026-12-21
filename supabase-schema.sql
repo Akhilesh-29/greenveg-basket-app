@@ -112,3 +112,19 @@ begin
     alter publication supabase_realtime add table public.orders;
   end if;
 end $$;
+
+-- Safe RPC to check if a mobile number is already registered (returns true/false only)
+create or replace function public.phone_exists(phone_input text)
+returns boolean
+language sql
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.customers
+    where phone = phone_input
+       or phone = regexp_replace(phone_input, '^\+91', '')
+  );
+$$;
+
+grant execute on function public.phone_exists(text) to anon, authenticated;

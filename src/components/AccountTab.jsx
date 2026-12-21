@@ -91,8 +91,8 @@ export default function AccountTab({
             </div>
           </div>
 
-          {!editingIdentity && (
-            <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5">
+            {!editingIdentity && session && (
               <button
                 type="button"
                 onClick={() => {
@@ -105,30 +105,30 @@ export default function AccountTab({
                 <Pencil className="h-3 w-3" aria-hidden="true" />
                 <span>Edit</span>
               </button>
+            )}
 
-              {session ? (
+            {session ? (
+              <button
+                type="button"
+                onClick={onSignOut}
+                className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-bold text-red-700"
+              >
+                <LogOut className="h-3 w-3" aria-hidden="true" />
+                <span>Logout</span>
+              </button>
+            ) : (
+              onOpenLogin && (
                 <button
                   type="button"
-                  onClick={onSignOut}
-                  className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-bold text-red-700"
+                  onClick={onOpenLogin}
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#1B7F3B] px-3 py-1.5 text-xs font-bold text-white shadow-xs"
                 >
-                  <LogOut className="h-3 w-3" aria-hidden="true" />
-                  <span>Logout</span>
+                  <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Sign In / Up</span>
                 </button>
-              ) : (
-                onOpenLogin && (
-                  <button
-                    type="button"
-                    onClick={onOpenLogin}
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#1B7F3B] px-2.5 py-1.5 text-xs font-bold text-white"
-                  >
-                    <LogIn className="h-3 w-3" aria-hidden="true" />
-                    <span>Login</span>
-                  </button>
-                )
-              )}
-            </div>
-          )}
+              )
+            )}
+          </div>
         </div>
 
         {session && (
