@@ -51,13 +51,13 @@ export default function CategoriesTab({
   const getQty = (id) => basket.find((item) => item.id === id)?.quantity || 0;
 
   return (
-    <div className="mx-auto flex max-w-4xl min-h-[calc(100vh-170px)]">
-      {/* Left Vertical Category Rail */}
+    <div className="mx-auto flex h-[calc(100dvh-200px)] max-w-4xl overflow-hidden">
+      {/* Left Vertical Category Rail (independently scrollable) */}
       <aside
         aria-label="Categories"
-        className="w-[84px] shrink-0 border-r border-gray-200 bg-white pb-28 sm:w-28"
+        className="h-full w-[86px] shrink-0 overflow-y-auto overscroll-contain border-r border-gray-200 bg-white pb-24 no-scrollbar sm:w-28"
       >
-        <div className="sticky top-[116px] flex flex-col">
+        <div className="flex flex-col">
           {categories.map((category) => {
             const isActive = activeCategory === category;
             return (
@@ -91,8 +91,8 @@ export default function CategoriesTab({
         </div>
       </aside>
 
-      {/* Right Product Grid Pane */}
-      <div className="min-w-0 flex-1 bg-[#FAFAF7] p-2.5 pb-28 sm:p-4">
+      {/* Right Product Grid Pane (independently scrollable) */}
+      <div className="h-full min-w-0 flex-1 overflow-y-auto overscroll-contain bg-[#FAFAF7] p-2.5 pb-28 sm:p-4">
         <div className="mb-2.5 flex items-center justify-between">
           <h2 className="font-heading text-sm font-extrabold text-[#143D22] sm:text-base">
             {activeCategory === 'All' ? t.app.allProducts : activeCategory}
