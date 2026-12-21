@@ -35,6 +35,8 @@ const config = {
   googleMapsEmbedUrl:
     'https://www.google.com/maps?q=Indiranagar,Bengaluru,Karnataka&output=embed',
   googleMapsLink: 'https://maps.google.com/?q=Indiranagar,Bengaluru,Karnataka',
+  // Optional Google Maps Geocoding API key for exact Indian street/cross/pincode lookup
+  googleMapsApiKey: '',
 
   // Store & Delivery Timings
   timings: {

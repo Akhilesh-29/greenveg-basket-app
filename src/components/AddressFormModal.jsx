@@ -22,6 +22,7 @@ export default function AddressFormModal({ initialAddress, onSave, onClose }) {
   const [mapPin, setMapPin] = useState(initialAddress?.mapPin || '');
   const [detectedAddress, setDetectedAddress] = useState('');
   const [locating, setLocating] = useState(false);
+  const [resolvingAddress, setResolvingAddress] = useState(false);
   const [gpsError, setGpsError] = useState('');
   const [error, setError] = useState('');
 
@@ -59,10 +60,15 @@ export default function AddressFormModal({ initialAddress, onSave, onClose }) {
   const handleMapPinAdjust = async (nextLat, nextLng) => {
     const nextPin = `https://maps.google.com/?q=${nextLat},${nextLng}`;
     setMapPin(nextPin);
-    const geo = await reverseGeocode(nextLat, nextLng);
-    if (geo?.displayName) setDetectedAddress(geo.displayName);
-    if (geo?.street) setStreet(geo.street);
-    if (geo?.area) setArea(geo.area);
+    setResolvingAddress(true);
+    try {
+      const geo = await reverseGeocode(nextLat, nextLng);
+      if (geo?.displayName) setDetectedAddress(geo.displayName);
+      if (geo?.street) setStreet(geo.street);
+      if (geo?.area) setArea(geo.area);
+    } finally {
+      setResolvingAddress(false);
+    }
   };
 
   const handleSubmit = (e) => {
@@ -169,11 +175,13 @@ export default function AddressFormModal({ initialAddress, onSave, onClose }) {
                   onChange={handleMapPinAdjust}
                 />
                 <div className="border-t border-gray-200 bg-white px-3 py-1.5 text-[10px] font-semibold text-[#1B7F3B]">
-                  Drag the green pin or tap anywhere on the map to adjust your doorstep
+                  Move the map to place the green pin on your exact doorstep
                 </div>
                 <div className="flex items-center justify-between gap-2 px-3 py-2 text-[11px]">
                   <span className="line-clamp-2 text-gray-600">
-                    {detectedAddress || `Pinned: ${coords.lat}, ${coords.lng}`}
+                    {resolvingAddress
+                      ? 'Updating address for pinned location...'
+                      : detectedAddress || `Pinned: ${coords.lat}, ${coords.lng}`}
                   </span>
                   <a
                     href={mapPin}

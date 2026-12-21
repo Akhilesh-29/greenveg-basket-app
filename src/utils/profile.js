@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { Geolocation } from '@capacitor/geolocation';
+import config from '../config';
 
 const PROFILE_STORAGE_KEY = 'greenveg_profile_v1';
 const LEGACY_STORAGE_KEY = 'greenveg_customer_details';
@@ -122,13 +123,49 @@ export function updateOrderStatusInHistory(orderId, status) {
 }
 
 /**
- * Reverse-geocodes lat/lng to a human-readable street & area using OpenStreetMap Nominatim.
- * Fails gracefully if offline or rate-limited.
+ * Reverse-geocodes lat/lng using Google Maps Geocoding API (if configured in config.js)
+ * or OpenStreetMap Nominatim (zoom=18) as a free fallback.
  */
 export async function reverseGeocode(lat, lng) {
+  const gmapsKey = config.googleMapsApiKey?.trim();
+  if (gmapsKey) {
+    try {
+      const res = await fetch(
+        `https://maps.googleapis.com/maps/api/geocode/json?latlng=${lat},${lng}&key=${encodeURIComponent(gmapsKey)}`
+      );
+      if (res.ok) {
+        const data = await res.json();
+        const first = data?.results?.[0];
+        if (first) {
+          const getComp = (type) =>
+            first.address_components?.find((c) => c.types?.includes(type))?.long_name || '';
+
+          const streetParts = [
+            getComp('premise') || getComp('street_number'),
+            getComp('route'),
+            getComp('sublocality_level_2') || getComp('sublocality_level_3'),
+          ].filter(Boolean);
+
+          const areaParts = [
+            getComp('sublocality_level_1') || getComp('locality'),
+            getComp('postal_code'),
+          ].filter(Boolean);
+
+          return {
+            street: streetParts.join(', '),
+            area: areaParts.join(' - '),
+            displayName: first.formatted_address || '',
+          };
+        }
+      }
+    } catch {
+      // Fall back to Nominatim if Google Geocoding fails
+    }
+  }
+
   try {
     const res = await fetch(
-      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`,
+      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat=${lat}&lon=${lng}`,
       { headers: { Accept: 'application/json' } }
     );
     if (!res.ok) return null;
