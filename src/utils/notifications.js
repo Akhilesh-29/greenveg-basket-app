@@ -1,6 +1,5 @@
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
-import { PushNotifications } from '@capacitor/push-notifications';
 
 const STATUS_MESSAGES = {
   confirmed: {
@@ -26,47 +25,26 @@ const STATUS_MESSAGES = {
 };
 
 /**
- * Registers for native Local + Push notifications (FCM on Android when google-services.json is added).
- * Invokes `onToken(token)` when an FCM device token is issued.
+ * Requests Android/iOS Local Notification permission safely.
+ * Note: Remote FCM push notifications will be enabled once Firebase google-services.json is added.
  */
-export function initPushNotifications(onToken) {
+export function initPushNotifications() {
   if (!Capacitor.isNativePlatform()) {
     return () => {};
   }
 
-  let regListener = null;
-
   (async () => {
     try {
-      await LocalNotifications.requestPermissions().catch(() => {});
+      const perm = await LocalNotifications.checkPermissions();
+      if (perm.display === 'prompt') {
+        await LocalNotifications.requestPermissions();
+      }
     } catch {
       // Ignore on unsupported devices
     }
-
-    try {
-      const perm = await PushNotifications.checkPermissions();
-      let receive = perm.receive;
-      if (receive === 'prompt') {
-        const req = await PushNotifications.requestPermissions();
-        receive = req.receive;
-      }
-      if (receive !== 'granted') return;
-
-      regListener = await PushNotifications.addListener('registration', (token) => {
-        if (token?.value) {
-          onToken?.(token.value);
-        }
-      });
-
-      await PushNotifications.register();
-    } catch {
-      // Ignore if Firebase google-services.json is not yet present
-    }
   })();
 
-  return () => {
-    regListener?.remove?.();
-  };
+  return () => {};
 }
 
 /**
