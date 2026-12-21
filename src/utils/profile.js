@@ -81,6 +81,16 @@ export function saveProfile(profile) {
 /**
  * Loads saved past orders (most recent first).
  */
+export function clearLocalUserData() {
+  try {
+    localStorage.removeItem(PROFILE_STORAGE_KEY);
+    localStorage.removeItem(LEGACY_STORAGE_KEY);
+    localStorage.removeItem(ORDERS_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export function loadOrderHistory() {
   try {
     const raw = localStorage.getItem(ORDERS_STORAGE_KEY);

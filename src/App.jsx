@@ -33,6 +33,7 @@ import {
   updateOrderStatus,
 } from './utils/orders';
 import {
+  clearLocalUserData,
   loadOrderHistory,
   loadProfile,
   saveOrderToHistory,
@@ -672,7 +673,16 @@ export default function App() {
             onOpenLogin={() => setLoginModalOpen(true)}
             onSignOut={async () => {
               await signOutCustomer();
+              clearLocalUserData();
               setSession(null);
+              setProfile({
+                name: '',
+                phone: '',
+                addresses: [],
+                defaultAddressId: null,
+              });
+              setOrderHistory([]);
+              setLiveStatuses({});
             }}
             onUpdateProfile={updateAndPersistProfile}
             onAddAddress={() => {
