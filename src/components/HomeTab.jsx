@@ -3,16 +3,8 @@ import config from '../config';
 import { ORDER_STATUS_BADGE } from '../utils/orders';
 import { buildWhatsAppUrl } from '../utils/whatsapp';
 import { trackEvent } from '../utils/analytics';
+import CategoryIcon from './CategoryIcon';
 import ProductCard from './ProductCard';
-
-const CATEGORY_EMOJI = {
-  All: '🛒',
-  Fruits: '🍎',
-  Vegetables: '🥕',
-  'Leafy Greens': '🥬',
-  'Dairy and Staples': '🥛',
-  'Home Essentials': '🧺',
-};
 
 /**
  * Zepto/Blinkit-style Home feed: offers carousel, category tiles, and fresh picks.
@@ -215,11 +207,9 @@ export default function HomeTab({
               key={category}
               type="button"
               onClick={() => onSelectCategory(category)}
-              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#1B7F3B]/10 bg-white p-3 text-center shadow-xs transition active:scale-95"
+              className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-gray-100 bg-white p-3 text-center shadow-[0_2px_10px_rgba(0,0,0,0.03)] transition active:scale-95"
             >
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#E8F5EC] text-2xl">
-                {CATEGORY_EMOJI[category] || '🥗'}
-              </span>
+              <CategoryIcon category={category} />
               <span className="line-clamp-2 text-[11px] leading-tight font-bold text-[#143D22]">
                 {category}
               </span>

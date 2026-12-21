@@ -2,7 +2,7 @@ import { AlertCircle, Minus, Plus } from 'lucide-react';
 import config from '../config';
 
 /**
- * Compact Zepto/Blinkit-style product card with instant ADD / quantity stepper.
+ * Refined Zepto/Blinkit-style product card with soft image stage and crisp ADD / stepper.
  */
 export default function ProductCard({
   product,
@@ -20,12 +20,12 @@ export default function ProductCard({
     <article
       className={`flex flex-col justify-between overflow-hidden rounded-2xl border bg-white p-2.5 transition ${
         outOfStock
-          ? 'border-gray-200 opacity-70'
-          : 'border-gray-100 shadow-xs active:scale-[0.99]'
+          ? 'border-gray-200/80 opacity-65'
+          : 'border-gray-100 shadow-[0_2px_10px_rgba(0,0,0,0.03)] active:scale-[0.985]'
       }`}
     >
       <div>
-        <div className="relative overflow-hidden rounded-xl bg-[#F5F7F5]">
+        <div className="relative overflow-hidden rounded-xl bg-[#F6F8F6] ring-1 ring-black/[0.03]">
           <img
             src={product.image}
             alt={`${product.name} (${product.unit})`}
@@ -45,15 +45,17 @@ export default function ProductCard({
           )}
         </div>
 
-        <div className="mt-2">
+        <div className="mt-2 px-0.5">
           <h3 className="line-clamp-2 font-heading text-xs leading-snug font-bold text-[#143D22] sm:text-sm">
             {product.name}
           </h3>
-          <p className="mt-0.5 text-[11px] font-medium text-gray-500">{product.unit}</p>
+          <span className="mt-1 inline-block rounded-md bg-[#F4F6F4] px-1.5 py-0.5 text-[10px] font-semibold text-gray-600">
+            {product.unit}
+          </span>
         </div>
       </div>
 
-      <div className="mt-2.5 flex items-center justify-between gap-1.5 pt-1">
+      <div className="mt-2.5 flex items-center justify-between gap-1.5 px-0.5 pt-1">
         <span className="font-heading text-sm font-extrabold text-[#143D22] sm:text-base">
           {config.currencySymbol}
           {product.price}
@@ -68,17 +70,17 @@ export default function ProductCard({
             type="button"
             onClick={() => onAdd(product)}
             aria-label={`Add ${product.name}`}
-            className="inline-flex min-h-[32px] items-center justify-center rounded-lg border border-[#1B7F3B] bg-[#E8F5EC] px-3 py-1 text-xs font-extrabold text-[#1B7F3B] transition active:scale-95 hover:bg-[#1B7F3B] hover:text-white"
+            className="inline-flex min-h-[32px] items-center justify-center rounded-xl border border-[#1B7F3B] bg-[#E8F5EC] px-3.5 py-1 text-xs font-extrabold text-[#1B7F3B] transition active:scale-95 hover:bg-[#1B7F3B] hover:text-white"
           >
             {addLabel}
           </button>
         ) : (
-          <div className="inline-flex min-h-[32px] items-center rounded-lg bg-[#1B7F3B] text-white shadow-xs">
+          <div className="inline-flex min-h-[32px] items-center rounded-xl bg-[#1B7F3B] text-white shadow-xs">
             <button
               type="button"
               onClick={() => onUpdateQty(product.id, qty - 1)}
               aria-label={`Decrease ${product.name} quantity`}
-              className="flex h-8 w-7 items-center justify-center rounded-l-lg active:bg-[#14632D]"
+              className="flex h-8 w-7 items-center justify-center rounded-l-xl active:bg-[#14632D]"
             >
               <Minus className="h-3.5 w-3.5" />
             </button>
@@ -87,7 +89,7 @@ export default function ProductCard({
               type="button"
               onClick={() => onUpdateQty(product.id, qty + 1)}
               aria-label={`Increase ${product.name} quantity`}
-              className="flex h-8 w-7 items-center justify-center rounded-r-lg active:bg-[#14632D]"
+              className="flex h-8 w-7 items-center justify-center rounded-r-xl active:bg-[#14632D]"
             >
               <Plus className="h-3.5 w-3.5" />
             </button>

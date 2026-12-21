@@ -1,44 +1,44 @@
 import { useEffect, useState } from 'react';
 import {
-  ShoppingBasket,
-  Plus,
-  Minus,
-  Trash2,
-  MessageCircle,
-  Truck,
-  Store,
-  Info,
-  Copy,
-  Check,
   CheckCircle2,
-  RotateCcw,
+  Clock,
+  Info,
   Loader2,
+  MapPin,
+  MessageCircle,
+  Minus,
+  Plus,
+  Receipt,
+  RotateCcw,
+  ShoppingBasket,
   Sparkles,
+  Store,
+  Trash2,
+  Truck,
 } from 'lucide-react';
 import config from '../config';
 import {
-  buildWhatsAppUrl,
-  formatBasketWhatsAppMessage,
-  generateOrderId,
-  getQuickOrderMessage,
-} from '../utils/whatsapp';
-import {
   createInAppOrder,
-  fetchOrdersByIds,
   isSupabaseConfigured,
   ORDER_STATUS_STEPS,
   subscribeToOrders,
 } from '../utils/orders';
 import { formatAddressText } from '../utils/profile';
 import { trackEvent } from '../utils/analytics';
+import {
+  buildWhatsAppUrl,
+  formatBasketWhatsAppMessage,
+  generateOrderId,
+  getQuickOrderMessage,
+} from '../utils/whatsapp';
 
 const STORAGE_KEY = 'greenveg_customer_details';
 
 const PICKUP_SLOTS = [
   'Within 1 hour (Express Pickup)',
-  'Morning Pickup: 8:00 AM – 11:00 AM',
-  'Afternoon Pickup: 12:00 PM – 4:00 PM',
-  'Evening Pickup: 5:00 PM – 8:30 PM',
+  'Morning: 8:00 AM – 11:00 AM',
+  'Afternoon: 12:00 PM – 4:00 PM',
+  'Evening: 5:00 PM – 8:30 PM',
 ];
 
 function loadSavedCustomer() {
@@ -76,7 +76,6 @@ export default function OrderBasket({
   const [preferredSlot, setPreferredSlot] = useState('');
   const [notes, setNotes] = useState('');
   const [errors, setErrors] = useState({});
-  const [copied, setCopied] = useState(false);
   const [orderId, setOrderId] = useState(() => generateOrderId());
   const [orderSubmitted, setOrderSubmitted] = useState(false);
   const [submittedSummary, setSubmittedSummary] = useState(null);
@@ -87,34 +86,11 @@ export default function OrderBasket({
 
   useEffect(() => {
     if (!orderSubmitted || !supabaseEnabled) return undefined;
-
-    const syncStatus = () => {
-      fetchOrdersByIds([orderId])
-        .then((rows) => {
-          if (rows?.[0]?.status) {
-            setLiveStatus(rows[0].status);
-          }
-        })
-        .catch(() => {});
-    };
-
-    const unsubscribe = subscribeToOrders((payload) => {
+    return subscribeToOrders((payload) => {
       if (payload.new?.order_id === orderId && payload.new?.status) {
         setLiveStatus(payload.new.status);
       }
     });
-
-    const handleVisible = () => {
-      if (document.visibilityState === 'visible') syncStatus();
-    };
-    document.addEventListener('visibilitychange', handleVisible);
-    const intervalId = window.setInterval(handleVisible, 10000);
-
-    return () => {
-      unsubscribe();
-      document.removeEventListener('visibilitychange', handleVisible);
-      window.clearInterval(intervalId);
-    };
   }, [orderSubmitted, supabaseEnabled, orderId]);
 
   useEffect(() => {
@@ -150,6 +126,10 @@ export default function OrderBasket({
 
   const subtotal = basket.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const qualifiesFreeDelivery = subtotal >= config.freeDeliveryThreshold;
+  const deliveryProgress = Math.min(
+    100,
+    Math.round((subtotal / config.freeDeliveryThreshold) * 100)
+  );
   const deliveryFee =
     fulfillmentType === 'delivery' && basket.length > 0 && !qualifiesFreeDelivery
       ? config.deliveryCharge
@@ -235,7 +215,7 @@ export default function OrderBasket({
         estimatedTotal,
       });
       setOrderSubmitted(true);
-      onOrderComplete?.(orderPayload);
+      onOrderComplete?.({ ...orderPayload, status: 'pending' });
       onClear();
       window.scrollTo({ top: 0, behavior: 'smooth' });
       trackEvent('in_app_order_placed', {
@@ -256,6 +236,13 @@ export default function OrderBasket({
       e.preventDefault();
       return;
     }
+    setSubmittedSummary({
+      orderId,
+      itemCount: basket.length,
+      fulfillmentType,
+      preferredSlot,
+      estimatedTotal,
+    });
     setOrderSubmitted(true);
     onOrderComplete?.({
       orderId,
@@ -271,6 +258,7 @@ export default function OrderBasket({
       customerPhone: customerPhone.trim(),
       addressText: customerAddress.trim(),
     });
+    onClear();
     trackEvent('whatsapp_order_send', {
       order_id: orderId,
       item_count: basket.length,
@@ -288,667 +276,567 @@ export default function OrderBasket({
     setErrors({});
   };
 
-  const handleCopyOrder = async () => {
-    if (!validateFields()) return;
-    try {
-      await navigator.clipboard.writeText(whatsappMessage);
-      setCopied(true);
-      trackEvent('copy_order_summary', {
-        item_count: basket.length,
-        estimated_total: estimatedTotal,
-      });
-      setTimeout(() => setCopied(false), 3000);
-    } catch {
-      setCopied(false);
-    }
-  };
+  if (orderSubmitted) {
+    return (
+      <section id="order-basket" className="mx-auto max-w-4xl px-3 pt-4 pb-28">
+        <div className="rounded-3xl border border-gray-100 bg-white p-6 text-center shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#E8F5EC] text-[#1B7F3B]">
+            <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
+          </span>
+          <p className="mt-3 text-xs font-extrabold tracking-wider text-[#1B7F3B] uppercase">
+            Order Reference: {submittedSummary?.orderId || orderId}
+          </p>
+          <h2 className="mt-1 font-heading text-xl font-extrabold text-[#143D22]">
+            {supabaseEnabled ? 'Order Placed Successfully!' : 'Order Ready in WhatsApp!'}
+          </h2>
+          <p className="mt-1.5 text-xs leading-relaxed text-gray-600">
+            {supabaseEnabled
+              ? 'Your order has been sent directly to our store. Pay via Cash or UPI on delivery/pickup.'
+              : 'Please tap Send inside WhatsApp to confirm your order.'}
+          </p>
 
-  return (
-    <section id="order-basket" className="bg-[#FAFAF7] py-12 sm:py-16">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="rounded-3xl border border-[#1B7F3B]/20 bg-white p-5 shadow-sm sm:p-8">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-4">
-            <div className="flex items-center gap-3">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#E8F5EC] text-[#1B7F3B]">
-                <ShoppingBasket className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div>
-                <h2 className="font-heading text-xl font-bold text-[#143D22] sm:text-2xl">
-                  {t.basket.title}
-                </h2>
-                <p className="text-xs text-gray-500 sm:text-sm">
-                  No online payment needed — pay via UPI or Cash on delivery/pickup
-                </p>
-              </div>
-            </div>
-
-            {basket.length > 0 && !orderSubmitted && (
-              <button
-                type="button"
-                onClick={handleStartNewOrder}
-                className="text-xs font-semibold text-gray-500 underline-offset-2 hover:text-red-600 hover:underline"
-              >
-                Clear basket
-              </button>
-            )}
-          </div>
-
-          {orderSubmitted ? (
-            <div className="mx-auto max-w-xl py-8 text-center">
-              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#E8F5EC] text-[#1B7F3B]">
-                <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
-              </span>
-              <p className="mt-4 text-xs font-bold tracking-wider text-[#1B7F3B] uppercase">
-                Order Reference: {orderId}
+          {supabaseEnabled && (
+            <div className="mt-5 rounded-2xl border border-[#1B7F3B]/15 bg-[#FAFAF7] p-4 text-left">
+              <p className="mb-3 text-xs font-extrabold tracking-wide text-[#143D22] uppercase">
+                Live Order Status
               </p>
-              <h3 className="mt-1 font-heading text-2xl font-bold text-[#143D22]">
-                {supabaseEnabled ? 'Order Placed Successfully!' : 'Order Ready in WhatsApp!'}
-              </h3>
-              <p className="mt-2 text-sm text-[#4B5563]">
-                {supabaseEnabled
-                  ? 'Your order has been sent directly to our store. Pay via Cash or UPI on delivery/pickup.'
-                  : 'Please tap Send inside WhatsApp to confirm your order. Our team will check fresh stock and reply shortly.'}
-              </p>
-
-              {supabaseEnabled && (
-                <div className="mt-5 rounded-2xl border border-[#1B7F3B]/20 bg-[#E8F5EC]/40 p-4 text-left">
-                  <p className="mb-3 text-xs font-extrabold tracking-wide text-[#143D22] uppercase">
-                    Live Order Status
-                  </p>
-                  <div className="space-y-2.5">
-                    {ORDER_STATUS_STEPS.map((step, idx) => {
-                      const currentIdx = ORDER_STATUS_STEPS.findIndex(
-                        (s) => s.key === liveStatus
-                      );
-                      const isDone = currentIdx >= idx;
-                      const isCurrent = step.key === liveStatus;
-                      return (
-                        <div key={step.key} className="flex items-center gap-3">
-                          <span
-                            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                              isDone
-                                ? 'bg-[#1B7F3B] text-white'
-                                : 'border border-gray-300 bg-white text-gray-400'
-                            }`}
-                          >
-                            {isDone ? '✓' : idx + 1}
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <p
-                              className={`text-xs font-bold ${
-                                isCurrent ? 'text-[#1B7F3B]' : isDone ? 'text-[#143D22]' : 'text-gray-400'
-                              }`}
-                            >
-                              {step.label}
-                            </p>
-                            {isCurrent && (
-                              <p className="text-[11px] text-gray-600">{step.desc}</p>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              <div className="mt-5 rounded-2xl border border-[#1B7F3B]/15 bg-[#FAFAF7] p-4 text-left text-xs text-gray-700 sm:text-sm">
-                <div className="flex justify-between py-1">
-                  <span className="text-gray-500">Order ID</span>
-                  <span className="font-bold text-[#143D22]">
-                    {submittedSummary?.orderId || orderId}
-                  </span>
-                </div>
-                <div className="flex justify-between py-1">
-                  <span className="text-gray-500">Items</span>
-                  <span className="font-semibold">
-                    {submittedSummary?.itemCount ?? basket.length} item(s)
-                  </span>
-                </div>
-                <div className="flex justify-between py-1">
-                  <span className="text-gray-500">Order Type</span>
-                  <span className="font-semibold">
-                    {(submittedSummary?.fulfillmentType || fulfillmentType) === 'delivery'
-                      ? 'Home Delivery'
-                      : 'Store Pickup'}
-                  </span>
-                </div>
-                <div className="flex justify-between py-1">
-                  <span className="text-gray-500">Preferred Slot</span>
-                  <span className="font-semibold">
-                    {submittedSummary?.preferredSlot || preferredSlot}
-                  </span>
-                </div>
-                <div className="flex justify-between border-t border-gray-200 pt-2 mt-1 font-heading font-extrabold text-[#143D22]">
-                  <span>Estimated Total</span>
-                  <span>
-                    {config.currencySymbol}
-                    {submittedSummary?.estimatedTotal ?? estimatedTotal}
-                  </span>
-                </div>
-              </div>
-
-              <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
-                <a
-                  href={buildWhatsAppUrl(whatsappMessage)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-[#1B7F3B] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#14632D]"
-                >
-                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                  <span>Re-open WhatsApp</span>
-                </a>
-
-                <button
-                  type="button"
-                  onClick={handleCopyOrder}
-                  className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-[#1B7F3B]/30 bg-white px-5 py-2.5 text-sm font-semibold text-[#1B7F3B] transition hover:bg-[#E8F5EC]/60"
-                >
-                  {copied ? (
-                    <>
-                      <Check className="h-4 w-4" aria-hidden="true" />
-                      <span>Copied!</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-4 w-4" aria-hidden="true" />
-                      <span>Copy Order</span>
-                    </>
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleStartNewOrder}
-                  className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-gray-200 bg-[#FAFAF7] px-5 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-100"
-                >
-                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                  <span>Start New Order</span>
-                </button>
-              </div>
-
-              {!supabaseEnabled && (
-                <button
-                  type="button"
-                  onClick={() => setOrderSubmitted(false)}
-                  className="mt-4 text-xs font-semibold text-gray-500 underline-offset-2 hover:text-[#1B7F3B] hover:underline"
-                >
-                  &larr; Edit items or delivery details
-                </button>
-              )}
-            </div>
-          ) : basket.length === 0 ? (
-            <div className="py-10 text-center">
-              <p className="font-heading text-lg font-bold text-[#143D22]">
-                {t.basket.emptyTitle}
-              </p>
-              <p className="mx-auto mt-2 max-w-md text-sm text-gray-500">
-                {t.basket.emptyDesc}
-              </p>
-              <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-                {onBrowseProducts ? (
-                  <button
-                    type="button"
-                    onClick={onBrowseProducts}
-                    className="inline-flex min-h-[44px] items-center rounded-xl border border-[#1B7F3B]/30 bg-[#E8F5EC] px-5 py-2.5 text-sm font-semibold text-[#1B7F3B] hover:bg-[#1B7F3B]/15"
-                  >
-                    Browse Products
-                  </button>
-                ) : (
-                  <a
-                    href="#products"
-                    className="inline-flex min-h-[44px] items-center rounded-xl border border-[#1B7F3B]/30 bg-[#E8F5EC] px-5 py-2.5 text-sm font-semibold text-[#1B7F3B] hover:bg-[#1B7F3B]/15"
-                  >
-                    Browse Products
-                  </a>
-                )}
-                <a
-                  href={buildWhatsAppUrl(getQuickOrderMessage())}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => trackEvent('whatsapp_click', { location: 'empty_basket' })}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#1B7F3B] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#14632D]"
-                >
-                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                  <span>Chat on WhatsApp</span>
-                </a>
-              </div>
-            </div>
-          ) : (
-            <div className="mt-6 grid gap-8 lg:grid-cols-12">
-              {/* Items List */}
-              <div className="space-y-3 lg:col-span-7">
-                {basket.map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-100 bg-[#FAFAF7] p-3.5"
-                  >
-                    <div className="flex items-center gap-3">
-                      <img
-                        src={item.image}
-                        alt={item.name}
-                        className="h-14 w-14 rounded-xl bg-white object-cover"
-                        loading="lazy"
-                      />
-                      <div>
-                        <h3 className="font-heading text-sm font-bold text-[#143D22] sm:text-base">
-                          {item.name}
-                        </h3>
-                        <p className="text-xs text-gray-500">
-                          {config.currencySymbol}
-                          {item.price} / {item.unit}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      <div className="inline-flex items-center rounded-xl border border-[#1B7F3B]/30 bg-white">
-                        <button
-                          type="button"
-                          onClick={() => onUpdateQty(item.id, item.quantity - 1)}
-                          aria-label={`Decrease ${item.name}`}
-                          className="flex h-9 w-8 items-center justify-center text-[#1B7F3B] hover:bg-[#E8F5EC]"
-                        >
-                          <Minus className="h-3.5 w-3.5" />
-                        </button>
-                        <span className="min-w-[26px] text-center text-xs font-bold text-[#143D22]">
-                          {item.quantity}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => onUpdateQty(item.id, item.quantity + 1)}
-                          aria-label={`Increase ${item.name}`}
-                          className="flex h-9 w-8 items-center justify-center text-[#1B7F3B] hover:bg-[#E8F5EC]"
-                        >
-                          <Plus className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-
-                      <span className="min-w-[56px] text-right font-heading text-sm font-bold text-[#143D22]">
-                        {config.currencySymbol}
-                        {item.price * item.quantity}
-                      </span>
-
-                      <button
-                        type="button"
-                        onClick={() => onRemove(item.id)}
-                        aria-label={`Remove ${item.name}`}
-                        className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-400 hover:bg-red-50 hover:text-red-600"
+              <div className="space-y-2.5">
+                {ORDER_STATUS_STEPS.map((step, idx) => {
+                  const currentIdx = ORDER_STATUS_STEPS.findIndex(
+                    (s) => s.key === liveStatus
+                  );
+                  const isDone = currentIdx >= idx;
+                  const isCurrent = step.key === liveStatus;
+                  return (
+                    <div key={step.key} className="flex items-center gap-3">
+                      <span
+                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                          isDone
+                            ? 'bg-[#1B7F3B] text-white'
+                            : 'border border-gray-300 bg-white text-gray-400'
+                        }`}
                       >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-
-                {/* Free delivery progress / minimum order notice */}
-                {fulfillmentType === 'delivery' && (
-                  <div className="rounded-2xl border border-[#1B7F3B]/15 bg-[#E8F5EC]/60 p-3.5 text-xs text-[#143D22] sm:text-sm">
-                    {belowMinDelivery ? (
-                      <p className="flex items-center gap-2 font-medium text-[#B45309]">
-                        <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        Minimum order for home delivery is {config.currencySymbol}
-                        {config.minimumOrder} (add {config.currencySymbol}
-                        {config.minimumOrder - subtotal} more, or choose Store Pickup).
-                      </p>
-                    ) : qualifiesFreeDelivery ? (
-                      <p className="font-semibold text-[#1B7F3B]">
-                        You unlocked FREE home delivery!
-                      </p>
-                    ) : (
-                      <p>
-                        Add {config.currencySymbol}
-                        {config.freeDeliveryThreshold - subtotal} more for{' '}
-                        <span className="font-semibold">FREE delivery</span> (otherwise{' '}
-                        {config.currencySymbol}
-                        {config.deliveryCharge}).
-                      </p>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* Customer Details & Send WhatsApp */}
-              <div className="rounded-2xl border border-gray-200 bg-[#FAFAF7] p-5 lg:col-span-5">
-                <h3 className="font-heading text-base font-bold text-[#143D22]">
-                  Delivery or Pickup Details
-                </h3>
-
-                {!session && supabaseEnabled && onOpenLogin && (
-                  <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-[#1B7F3B]/25 bg-[#E8F5EC]/60 px-3 py-2.5 text-xs">
-                    <span className="font-medium text-[#143D22]">
-                      Sign up / Login with mobile OTP to save addresses
-                    </span>
-                    <button
-                      type="button"
-                      onClick={onOpenLogin}
-                      className="shrink-0 rounded-lg bg-[#1B7F3B] px-3 py-1.5 text-[11px] font-bold text-white"
-                    >
-                      Login
-                    </button>
-                  </div>
-                )}
-
-                {/* Delivery vs Store Pickup */}
-                <div className="mt-3 grid grid-cols-2 gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFulfillmentType('delivery');
-                      setPreferredSlot('');
-                      setErrors((prev) => ({ ...prev, address: undefined, slot: undefined }));
-                    }}
-                    className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition sm:text-sm ${
-                      fulfillmentType === 'delivery'
-                        ? 'border-[#1B7F3B] bg-[#1B7F3B] text-white'
-                        : 'border-gray-200 bg-white text-gray-700 hover:border-[#1B7F3B]/40'
-                    }`}
-                  >
-                    <Truck className="h-4 w-4" aria-hidden="true" />
-                    <span>{t.basket.homeDelivery}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFulfillmentType('pickup');
-                      setPreferredSlot('');
-                      setErrors((prev) => ({ ...prev, address: undefined, slot: undefined }));
-                    }}
-                    className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition sm:text-sm ${
-                      fulfillmentType === 'pickup'
-                        ? 'border-[#1B7F3B] bg-[#1B7F3B] text-white'
-                        : 'border-gray-200 bg-white text-gray-700 hover:border-[#1B7F3B]/40'
-                    }`}
-                  >
-                    <Store className="h-4 w-4" aria-hidden="true" />
-                    <span>{t.basket.storePickup}</span>
-                  </button>
-                </div>
-
-                {/* Fields */}
-                <div className="mt-4 space-y-3">
-                  <div>
-                    <label
-                      htmlFor="customer-name"
-                      className="block text-xs font-semibold text-gray-700"
-                    >
-                      Your Name <span className="text-red-600">*</span>
-                    </label>
-                    <input
-                      id="customer-name"
-                      type="text"
-                      required
-                      value={customerName}
-                      onChange={(e) => {
-                        setCustomerName(e.target.value);
-                        if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
-                      }}
-                      placeholder="e.g. Priya Sharma"
-                      className={`mt-1 min-h-[42px] w-full rounded-xl border bg-white px-3.5 py-2 text-sm focus:outline-none ${
-                        errors.name
-                          ? 'border-red-500 focus:border-red-500'
-                          : 'border-gray-200 focus:border-[#1B7F3B]'
-                      }`}
-                    />
-                    {errors.name && (
-                      <p className="mt-1 text-xs font-medium text-red-600">{errors.name}</p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="customer-phone"
-                      className="block text-xs font-semibold text-gray-700"
-                    >
-                      Contact / Phone Number <span className="text-red-600">*</span>
-                    </label>
-                    <input
-                      id="customer-phone"
-                      type="tel"
-                      required
-                      value={customerPhone}
-                      onChange={(e) => {
-                        setCustomerPhone(e.target.value);
-                        if (errors.phone) setErrors((prev) => ({ ...prev, phone: undefined }));
-                      }}
-                      placeholder="e.g. 9876543210"
-                      className={`mt-1 min-h-[42px] w-full rounded-xl border bg-white px-3.5 py-2 text-sm focus:outline-none ${
-                        errors.phone
-                          ? 'border-red-500 focus:border-red-500'
-                          : 'border-gray-200 focus:border-[#1B7F3B]'
-                      }`}
-                    />
-                    {errors.phone && (
-                      <p className="mt-1 text-xs font-medium text-red-600">{errors.phone}</p>
-                    )}
-                  </div>
-
-                  {fulfillmentType === 'delivery' ? (
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <label
-                          htmlFor="customer-address"
-                          className="block text-xs font-semibold text-gray-700"
+                        {isDone ? '✓' : idx + 1}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p
+                          className={`text-xs font-bold ${
+                            isCurrent ? 'text-[#1B7F3B]' : isDone ? 'text-[#143D22]' : 'text-gray-400'
+                          }`}
                         >
-                          Delivery Address &amp; Landmark <span className="text-red-600">*</span>
-                        </label>
-                        {onOpenAddressModal && (
-                          <button
-                            type="button"
-                            onClick={onOpenAddressModal}
-                            className="text-[11px] font-bold text-[#1B7F3B] hover:underline"
-                          >
-                            + Add New
-                          </button>
+                          {step.label}
+                        </p>
+                        {isCurrent && (
+                          <p className="text-[11px] text-gray-600">{step.desc}</p>
                         )}
                       </div>
-
-                      {profile?.addresses?.length > 0 && (
-                        <div className="mt-1.5 flex flex-wrap gap-1.5">
-                          {profile.addresses.map((addr) => {
-                            const selected = activeAddress?.id === addr.id;
-                            return (
-                              <button
-                                key={addr.id}
-                                type="button"
-                                onClick={() => onSelectAddress?.(addr.id)}
-                                className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
-                                  selected
-                                    ? 'bg-[#1B7F3B] text-white'
-                                    : 'border border-gray-200 bg-white text-gray-700'
-                                }`}
-                              >
-                                {addr.label}
-                                {addr.mapPin ? ' 📍' : ''}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
-
-                      <textarea
-                        id="customer-address"
-                        rows={2}
-                        required
-                        value={customerAddress}
-                        onChange={(e) => {
-                          setCustomerAddress(e.target.value);
-                          if (errors.address)
-                            setErrors((prev) => ({ ...prev, address: undefined }));
-                        }}
-                        placeholder="Flat / House No., Street, Area"
-                        className={`mt-1 w-full rounded-xl border bg-white px-3.5 py-2 text-sm focus:outline-none ${
-                          errors.address
-                            ? 'border-red-500 focus:border-red-500'
-                            : 'border-gray-200 focus:border-[#1B7F3B]'
-                        }`}
-                      />
-                      {errors.address && (
-                        <p className="mt-1 text-xs font-medium text-red-600">{errors.address}</p>
-                      )}
                     </div>
-                  ) : (
-                    <div className="rounded-xl border border-[#1B7F3B]/15 bg-white p-3 text-xs text-gray-600">
-                      <span className="font-semibold text-[#143D22]">Pickup from: </span>
-                      {config.address.full}
-                    </div>
-                  )}
-
-                  <div>
-                    <label
-                      htmlFor="preferred-slot"
-                      className="block text-xs font-semibold text-gray-700"
-                    >
-                      Preferred Slot <span className="text-red-600">*</span>
-                    </label>
-                    <select
-                      id="preferred-slot"
-                      required
-                      value={preferredSlot}
-                      onChange={(e) => {
-                        setPreferredSlot(e.target.value);
-                        if (errors.slot) setErrors((prev) => ({ ...prev, slot: undefined }));
-                      }}
-                      className={`mt-1 min-h-[42px] w-full rounded-xl border bg-white px-3 py-2 text-sm focus:outline-none ${
-                        errors.slot
-                          ? 'border-red-500 focus:border-red-500'
-                          : 'border-gray-200 focus:border-[#1B7F3B]'
-                      }`}
-                    >
-                      <option value="">Select a time slot...</option>
-                      {slotOptions.map((slot) => (
-                        <option key={slot} value={slot}>
-                          {slot}
-                        </option>
-                      ))}
-                    </select>
-                    {errors.slot && (
-                      <p className="mt-1 text-xs font-medium text-red-600">{errors.slot}</p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="order-notes"
-                      className="block text-xs font-semibold text-gray-700"
-                    >
-                      Notes (optional)
-                    </label>
-                    <input
-                      id="order-notes"
-                      type="text"
-                      value={notes}
-                      onChange={(e) => setNotes(e.target.value)}
-                      placeholder="e.g. Raw bananas preferred, call at gate"
-                      className="mt-1 min-h-[42px] w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-sm focus:border-[#1B7F3B] focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                {/* Totals */}
-                <div className="mt-5 space-y-1.5 border-t border-gray-200 pt-4 text-sm">
-                  <div className="flex justify-between text-gray-600">
-                    <span>Items Subtotal</span>
-                    <span>
-                      {config.currencySymbol}
-                      {subtotal}
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-gray-600">
-                    <span>
-                      {fulfillmentType === 'delivery' ? 'Delivery Charge' : 'Store Pickup'}
-                    </span>
-                    <span>
-                      {deliveryFee === 0 ? 'FREE' : `${config.currencySymbol}${deliveryFee}`}
-                    </span>
-                  </div>
-                  <div className="flex justify-between pt-1 font-heading text-base font-extrabold text-[#143D22]">
-                    <span>{t.basket.estimatedTotal}</span>
-                    <span>
-                      {config.currencySymbol}
-                      {estimatedTotal}
-                    </span>
-                  </div>
-                </div>
-
-                {submitError && (
-                  <p className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
-                    {submitError}
-                  </p>
-                )}
-
-                {supabaseEnabled ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={handlePlaceInAppOrder}
-                      disabled={placingOrder}
-                      className="mt-5 inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl bg-[#1B7F3B] px-5 py-3.5 text-base font-semibold text-white shadow-md shadow-[#1B7F3B]/20 transition hover:bg-[#14632D] disabled:opacity-60"
-                    >
-                      {placingOrder ? (
-                        <>
-                          <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-                          <span>Placing Order...</span>
-                        </>
-                      ) : (
-                        <>
-                          <Sparkles className="h-5 w-5" aria-hidden="true" />
-                          <span>Place Order (Pay on Delivery)</span>
-                        </>
-                      )}
-                    </button>
-
-                    <a
-                      href={buildWhatsAppUrl(whatsappMessage)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={handleSendWhatsApp}
-                      className="mt-2.5 inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-2xl border border-[#1B7F3B]/25 bg-white px-4 py-2 text-xs font-semibold text-[#1B7F3B] transition hover:bg-[#E8F5EC]/60"
-                    >
-                      <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                      <span>Or send via WhatsApp</span>
-                    </a>
-                  </>
-                ) : (
-                  <a
-                    href={buildWhatsAppUrl(whatsappMessage)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={handleSendWhatsApp}
-                    className="mt-5 inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl bg-[#1B7F3B] px-5 py-3.5 text-base font-semibold text-white shadow-md shadow-[#1B7F3B]/20 transition hover:bg-[#14632D]"
-                  >
-                    <MessageCircle className="h-5 w-5" aria-hidden="true" />
-                    <span>{t.basket.sendOrder}</span>
-                  </a>
-                )}
-
-                {/* Desktop / Alternate Fallback: Copy Order Summary */}
-                <button
-                  type="button"
-                  onClick={handleCopyOrder}
-                  className="mt-2.5 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl border border-[#1B7F3B]/30 bg-white px-4 py-2.5 text-sm font-semibold text-[#1B7F3B] transition hover:border-[#1B7F3B] hover:bg-[#E8F5EC]/60"
-                >
-                  {copied ? (
-                    <>
-                      <Check className="h-4 w-4" aria-hidden="true" />
-                      <span>Copied! Paste in WhatsApp or SMS</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-4 w-4" aria-hidden="true" />
-                      <span>Copy Order Summary</span>
-                    </>
-                  )}
-                </button>
-
-                <p className="mt-2.5 text-center text-[11px] leading-relaxed text-gray-500">
-                  On desktop? Opens WhatsApp Web — or copy your order summary to send from your phone.
-                </p>
+                  );
+                })}
               </div>
             </div>
           )}
+
+          <div className="mt-4 rounded-2xl border border-gray-100 bg-[#FAFAF7] p-4 text-left text-xs text-gray-700">
+            <div className="flex justify-between py-1">
+              <span className="text-gray-500">Order ID</span>
+              <span className="font-bold text-[#143D22]">
+                {submittedSummary?.orderId || orderId}
+              </span>
+            </div>
+            <div className="flex justify-between py-1">
+              <span className="text-gray-500">Items</span>
+              <span className="font-semibold">
+                {submittedSummary?.itemCount ?? basket.length} item(s)
+              </span>
+            </div>
+            <div className="flex justify-between py-1">
+              <span className="text-gray-500">Order Type</span>
+              <span className="font-semibold">
+                {(submittedSummary?.fulfillmentType || fulfillmentType) === 'delivery'
+                  ? 'Home Delivery'
+                  : 'Store Pickup'}
+              </span>
+            </div>
+            <div className="flex justify-between py-1">
+              <span className="text-gray-500">Preferred Slot</span>
+              <span className="font-semibold">
+                {submittedSummary?.preferredSlot || preferredSlot}
+              </span>
+            </div>
+            <div className="mt-1 flex justify-between border-t border-gray-200 pt-2 font-heading text-sm font-extrabold text-[#143D22]">
+              <span>Estimated Total</span>
+              <span>
+                {config.currencySymbol}
+                {submittedSummary?.estimatedTotal ?? estimatedTotal}
+              </span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleStartNewOrder}
+            className="mt-5 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl bg-[#1B7F3B] px-5 py-3 text-sm font-bold text-white shadow-sm active:scale-[0.99]"
+          >
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />
+            <span>Start New Order</span>
+          </button>
         </div>
+      </section>
+    );
+  }
+
+  if (basket.length === 0) {
+    return (
+      <section id="order-basket" className="mx-auto max-w-4xl px-3 pt-6 pb-28">
+        <div className="rounded-3xl border border-gray-100 bg-white p-8 text-center shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E8F5EC] text-[#1B7F3B]">
+            <ShoppingBasket className="h-7 w-7" aria-hidden="true" />
+          </span>
+          <h2 className="mt-3 font-heading text-lg font-extrabold text-[#143D22]">
+            {t.basket.emptyTitle}
+          </h2>
+          <p className="mx-auto mt-1.5 max-w-xs text-xs text-gray-500">
+            {t.basket.emptyDesc}
+          </p>
+          <div className="mt-5 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
+            {onBrowseProducts && (
+              <button
+                type="button"
+                onClick={onBrowseProducts}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-2xl bg-[#1B7F3B] px-6 py-2.5 text-sm font-bold text-white shadow-xs active:scale-95"
+              >
+                Browse Fresh Produce
+              </button>
+            )}
+            <a
+              href={buildWhatsAppUrl(getQuickOrderMessage())}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => trackEvent('whatsapp_click', { location: 'empty_basket' })}
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-2xl border border-[#1B7F3B]/25 bg-[#E8F5EC] px-5 py-2.5 text-xs font-bold text-[#1B7F3B]"
+            >
+              <MessageCircle className="h-4 w-4" aria-hidden="true" />
+              <span>Chat on WhatsApp</span>
+            </a>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section id="order-basket" className="mx-auto max-w-4xl space-y-3.5 px-3 pt-3 pb-28">
+      {/* 1. Free Delivery Progress Bar */}
+      {fulfillmentType === 'delivery' && (
+        <div className="rounded-2xl border border-[#1B7F3B]/15 bg-white p-3.5 shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            {belowMinDelivery ? (
+              <span className="flex items-center gap-1.5 font-semibold text-amber-700">
+                <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
+                Add {config.currencySymbol}
+                {config.minimumOrder - subtotal} more (min {config.currencySymbol}
+                {config.minimumOrder} for delivery)
+              </span>
+            ) : qualifiesFreeDelivery ? (
+              <span className="font-bold text-[#1B7F3B]">
+                Yay! You unlocked FREE home delivery
+              </span>
+            ) : (
+              <span className="font-semibold text-[#143D22]">
+                Add {config.currencySymbol}
+                {config.freeDeliveryThreshold - subtotal} more for{' '}
+                <strong className="text-[#1B7F3B]">FREE delivery</strong>
+              </span>
+            )}
+            <span className="shrink-0 text-[11px] font-bold text-gray-400">
+              {deliveryProgress}%
+            </span>
+          </div>
+          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-gray-100">
+            <div
+              className="h-full rounded-full bg-[#1B7F3B] transition-all duration-300"
+              style={{ width: `${deliveryProgress}%` }}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* 2. Items Card */}
+      <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
+        <div className="flex items-center justify-between border-b border-gray-100 pb-2.5">
+          <h2 className="font-heading text-sm font-extrabold text-[#143D22]">
+            {basket.length} {basket.length === 1 ? 'Item' : 'Items'} in Basket
+          </h2>
+          <div className="flex items-center gap-3">
+            {onBrowseProducts && (
+              <button
+                type="button"
+                onClick={onBrowseProducts}
+                className="text-xs font-bold text-[#1B7F3B]"
+              >
+                + Add more
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleStartNewOrder}
+              className="text-xs font-semibold text-gray-400 hover:text-red-600"
+            >
+              Clear
+            </button>
+          </div>
+        </div>
+
+        <div className="divide-y divide-gray-100">
+          {basket.map((item) => (
+            <div key={item.id} className="flex items-center justify-between gap-2.5 py-3">
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                <img
+                  src={item.image}
+                  alt={item.name}
+                  className="h-12 w-12 shrink-0 rounded-xl bg-[#F6F8F6] object-cover"
+                />
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-bold text-[#143D22] sm:text-sm">
+                    {item.name}
+                  </p>
+                  <p className="text-[11px] text-gray-500">
+                    {item.unit} · {config.currencySymbol}
+                    {item.price}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-2">
+                <div className="inline-flex items-center rounded-xl bg-[#E8F5EC] text-[#1B7F3B]">
+                  <button
+                    type="button"
+                    onClick={() => onUpdateQty(item.id, item.quantity - 1)}
+                    aria-label={`Decrease ${item.name}`}
+                    className="flex h-8 w-7 items-center justify-center rounded-l-xl"
+                  >
+                    <Minus className="h-3 w-3" />
+                  </button>
+                  <span className="min-w-[20px] text-center text-xs font-extrabold text-[#143D22]">
+                    {item.quantity}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onUpdateQty(item.id, item.quantity + 1)}
+                    aria-label={`Increase ${item.name}`}
+                    className="flex h-8 w-7 items-center justify-center rounded-r-xl"
+                  >
+                    <Plus className="h-3 w-3" />
+                  </button>
+                </div>
+
+                <span className="min-w-[46px] text-right text-xs font-extrabold text-[#143D22]">
+                  {config.currencySymbol}
+                  {item.price * item.quantity}
+                </span>
+
+                <button
+                  type="button"
+                  onClick={() => onRemove(item.id)}
+                  aria-label={`Remove ${item.name}`}
+                  className="p-1 text-gray-400 hover:text-red-600"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* 3. Delivery / Pickup & Address Card */}
+      <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.03)] space-y-3.5">
+        {!session && supabaseEnabled && onOpenLogin && (
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-[#1B7F3B]/25 bg-[#E8F5EC]/60 px-3 py-2.5 text-xs">
+            <span className="font-semibold text-[#143D22]">
+              Sign in / Sign up with OTP to place your order
+            </span>
+            <button
+              type="button"
+              onClick={() => onOpenLogin(true)}
+              className="shrink-0 rounded-lg bg-[#1B7F3B] px-3 py-1.5 text-[11px] font-bold text-white"
+            >
+              Sign In
+            </button>
+          </div>
+        )}
+
+        {/* Fulfillment Toggle */}
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setFulfillmentType('delivery');
+              setPreferredSlot('');
+              setErrors((prev) => ({ ...prev, address: undefined, slot: undefined }));
+            }}
+            className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border text-xs font-bold transition ${
+              fulfillmentType === 'delivery'
+                ? 'border-[#1B7F3B] bg-[#1B7F3B] text-white'
+                : 'border-gray-200 bg-[#FAFAF7] text-gray-700'
+            }`}
+          >
+            <Truck className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{t.basket.homeDelivery}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setFulfillmentType('pickup');
+              setPreferredSlot('');
+              setErrors((prev) => ({ ...prev, address: undefined, slot: undefined }));
+            }}
+            className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border text-xs font-bold transition ${
+              fulfillmentType === 'pickup'
+                ? 'border-[#1B7F3B] bg-[#1B7F3B] text-white'
+                : 'border-gray-200 bg-[#FAFAF7] text-gray-700'
+            }`}
+          >
+            <Store className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{t.basket.storePickup}</span>
+          </button>
+        </div>
+
+        {/* Name & Phone */}
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          <div>
+            <label htmlFor="customer-name" className="block text-[11px] font-bold text-gray-600">
+              Your Name *
+            </label>
+            <input
+              id="customer-name"
+              type="text"
+              value={customerName}
+              onChange={(e) => {
+                setCustomerName(e.target.value);
+                if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
+              }}
+              placeholder="e.g. Priya Sharma"
+              className={`mt-1 min-h-[40px] w-full rounded-xl border bg-[#FAFAF7] px-3 py-2 text-xs font-medium focus:bg-white focus:outline-none ${
+                errors.name ? 'border-red-500' : 'border-gray-200 focus:border-[#1B7F3B]'
+              }`}
+            />
+            {errors.name && <p className="mt-1 text-[11px] text-red-600">{errors.name}</p>}
+          </div>
+
+          <div>
+            <label htmlFor="customer-phone" className="block text-[11px] font-bold text-gray-600">
+              Mobile Number *
+            </label>
+            <input
+              id="customer-phone"
+              type="tel"
+              value={customerPhone}
+              onChange={(e) => {
+                setCustomerPhone(e.target.value);
+                if (errors.phone) setErrors((prev) => ({ ...prev, phone: undefined }));
+              }}
+              placeholder="10-digit mobile number"
+              className={`mt-1 min-h-[40px] w-full rounded-xl border bg-[#FAFAF7] px-3 py-2 text-xs font-medium focus:bg-white focus:outline-none ${
+                errors.phone ? 'border-red-500' : 'border-gray-200 focus:border-[#1B7F3B]'
+              }`}
+            />
+            {errors.phone && <p className="mt-1 text-[11px] text-red-600">{errors.phone}</p>}
+          </div>
+        </div>
+
+        {/* Saved Address or Pickup */}
+        {fulfillmentType === 'delivery' ? (
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-1 text-[11px] font-bold text-gray-600">
+                <MapPin className="h-3.5 w-3.5 text-[#1B7F3B]" aria-hidden="true" />
+                Delivery Address *
+              </span>
+              {onOpenAddressModal && (
+                <button
+                  type="button"
+                  onClick={onOpenAddressModal}
+                  className="text-[11px] font-bold text-[#1B7F3B]"
+                >
+                  + Add / Pin GPS
+                </button>
+              )}
+            </div>
+
+            {profile?.addresses?.length > 0 && (
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {profile.addresses.map((addr) => {
+                  const selected = activeAddress?.id === addr.id;
+                  return (
+                    <button
+                      key={addr.id}
+                      type="button"
+                      onClick={() => onSelectAddress?.(addr.id)}
+                      className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                        selected
+                          ? 'bg-[#1B7F3B] text-white'
+                          : 'border border-gray-200 bg-[#FAFAF7] text-gray-700'
+                      }`}
+                    >
+                      {addr.label}
+                      {addr.mapPin ? ' · GPS' : ''}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <textarea
+              id="customer-address"
+              rows={2}
+              value={customerAddress}
+              onChange={(e) => {
+                setCustomerAddress(e.target.value);
+                if (errors.address) setErrors((prev) => ({ ...prev, address: undefined }));
+              }}
+              placeholder="Flat / House No., Street, Area"
+              className={`mt-2 w-full rounded-xl border bg-[#FAFAF7] px-3 py-2 text-xs font-medium focus:bg-white focus:outline-none ${
+                errors.address ? 'border-red-500' : 'border-gray-200 focus:border-[#1B7F3B]'
+              }`}
+            />
+            {errors.address && <p className="mt-1 text-[11px] text-red-600">{errors.address}</p>}
+          </div>
+        ) : (
+          <div className="rounded-xl border border-[#1B7F3B]/15 bg-[#FAFAF7] p-3 text-xs text-gray-700">
+            <span className="font-bold text-[#143D22]">Pickup from: </span>
+            {config.address.full}
+          </div>
+        )}
+
+        {/* 1-Tap Time Slot Chips */}
+        <div>
+          <span className="flex items-center gap-1 text-[11px] font-bold text-gray-600">
+            <Clock className="h-3.5 w-3.5 text-[#1B7F3B]" aria-hidden="true" />
+            Select Time Slot *
+          </span>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {slotOptions.map((slot) => {
+              const selected = preferredSlot === slot;
+              return (
+                <button
+                  key={slot}
+                  type="button"
+                  onClick={() => {
+                    setPreferredSlot(slot);
+                    if (errors.slot) setErrors((prev) => ({ ...prev, slot: undefined }));
+                  }}
+                  className={`rounded-xl border px-3 py-1.5 text-[11px] font-semibold transition ${
+                    selected
+                      ? 'border-[#1B7F3B] bg-[#E8F5EC] text-[#1B7F3B] font-bold'
+                      : 'border-gray-200 bg-[#FAFAF7] text-gray-700'
+                  }`}
+                >
+                  {slot}
+                </button>
+              );
+            })}
+          </div>
+          {errors.slot && <p className="mt-1 text-[11px] text-red-600">{errors.slot}</p>}
+        </div>
+
+        {/* Optional Notes */}
+        <input
+          id="order-notes"
+          type="text"
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          placeholder="Delivery note (optional, e.g. Call at gate)"
+          aria-label="Order notes"
+          className="min-h-[38px] w-full rounded-xl border border-gray-200 bg-[#FAFAF7] px-3 py-2 text-xs focus:border-[#1B7F3B] focus:bg-white focus:outline-none"
+        />
+      </div>
+
+      {/* 4. Bill Details & Place Order Card */}
+      <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
+        <div className="flex items-center gap-1.5 border-b border-gray-100 pb-2">
+          <Receipt className="h-4 w-4 text-[#1B7F3B]" aria-hidden="true" />
+          <h3 className="font-heading text-sm font-extrabold text-[#143D22]">Bill Details</h3>
+        </div>
+
+        <div className="mt-2.5 space-y-1.5 text-xs">
+          <div className="flex justify-between text-gray-600">
+            <span>Items Total</span>
+            <span className="font-semibold text-[#143D22]">
+              {config.currencySymbol}
+              {subtotal}
+            </span>
+          </div>
+          <div className="flex justify-between text-gray-600">
+            <span>{fulfillmentType === 'delivery' ? 'Delivery Fee' : 'Store Pickup'}</span>
+            <span className={`font-semibold ${deliveryFee === 0 ? 'text-[#1B7F3B]' : 'text-[#143D22]'}`}>
+              {deliveryFee === 0 ? 'FREE' : `${config.currencySymbol}${deliveryFee}`}
+            </span>
+          </div>
+          <div className="flex justify-between border-t border-gray-100 pt-2 font-heading text-sm font-extrabold text-[#143D22]">
+            <span>To Pay (Cash / UPI on Delivery)</span>
+            <span>
+              {config.currencySymbol}
+              {estimatedTotal}
+            </span>
+          </div>
+        </div>
+
+        {submitError && (
+          <p className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
+            {submitError}
+          </p>
+        )}
+
+        {supabaseEnabled ? (
+          <>
+            <button
+              type="button"
+              onClick={handlePlaceInAppOrder}
+              disabled={placingOrder}
+              className="mt-4 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[#1B7F3B] px-5 py-3 text-sm font-extrabold text-white shadow-md shadow-[#1B7F3B]/25 transition active:scale-[0.99] disabled:opacity-60"
+            >
+              {placingOrder ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  <span>Placing Order...</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-4 w-4" aria-hidden="true" />
+                  <span>
+                    Place Order · {config.currencySymbol}
+                    {estimatedTotal}
+                  </span>
+                </>
+              )}
+            </button>
+
+            <a
+              href={buildWhatsAppUrl(whatsappMessage)}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={handleSendWhatsApp}
+              className="mt-2 inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl text-xs font-semibold text-gray-500 hover:text-[#1B7F3B]"
+            >
+              <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Or order via WhatsApp</span>
+            </a>
+          </>
+        ) : (
+          <a
+            href={buildWhatsAppUrl(whatsappMessage)}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={handleSendWhatsApp}
+            className="mt-4 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[#1B7F3B] px-5 py-3 text-sm font-extrabold text-white shadow-md shadow-[#1B7F3B]/25"
+          >
+            <MessageCircle className="h-4 w-4" aria-hidden="true" />
+            <span>{t.basket.sendOrder}</span>
+          </a>
+        )}
       </div>
     </section>
   );

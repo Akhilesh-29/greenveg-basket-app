@@ -1,14 +1,6 @@
 import { useMemo, useState } from 'react';
+import CategoryIcon from './CategoryIcon';
 import ProductCard from './ProductCard';
-
-const CATEGORY_EMOJI = {
-  All: '🛒',
-  Fruits: '🍎',
-  Vegetables: '🥕',
-  'Leafy Greens': '🥬',
-  'Dairy and Staples': '🥛',
-  'Home Essentials': '🧺',
-};
 
 /**
  * Blinkit/Zepto-style split-pane category browser:
@@ -83,13 +75,7 @@ export default function CategoriesTab({
                 {isActive && (
                   <span className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-[#1B7F3B]" />
                 )}
-                <span
-                  className={`flex h-10 w-10 items-center justify-center rounded-xl text-xl ${
-                    isActive ? 'bg-white shadow-xs' : 'bg-[#F5F7F5]'
-                  }`}
-                >
-                  {CATEGORY_EMOJI[category] || '🥗'}
-                </span>
+                <CategoryIcon category={category} size="sm" />
                 <span
                   className={`line-clamp-2 text-[10px] leading-tight sm:text-xs ${
                     isActive ? 'font-extrabold' : 'font-medium'

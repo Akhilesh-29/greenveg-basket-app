@@ -1,0 +1,31 @@
+import { Apple, Carrot, Leaf, Milk, Package, ShoppingBag, Sparkles } from 'lucide-react';
+
+const ICON_MAP = {
+  All: { Icon: ShoppingBag, bg: 'bg-[#E8F5EC]', color: 'text-[#1B7F3B]' },
+  Fruits: { Icon: Apple, bg: 'bg-rose-50', color: 'text-rose-600' },
+  Vegetables: { Icon: Carrot, bg: 'bg-orange-50', color: 'text-orange-600' },
+  'Leafy Greens': { Icon: Leaf, bg: 'bg-emerald-50', color: 'text-emerald-700' },
+  'Dairy and Staples': { Icon: Milk, bg: 'bg-sky-50', color: 'text-sky-600' },
+  'Home Essentials': { Icon: Package, bg: 'bg-amber-50', color: 'text-amber-700' },
+};
+
+/**
+ * Uniform vector category badge (replaces inconsistent OS emojis).
+ */
+export default function CategoryIcon({ category, size = 'md' }) {
+  const entry = ICON_MAP[category] || {
+    Icon: Sparkles,
+    bg: 'bg-[#E8F5EC]',
+    color: 'text-[#1B7F3B]',
+  };
+  const { Icon, bg, color } = entry;
+
+  const boxSize = size === 'sm' ? 'h-9 w-9 rounded-xl' : 'h-11 w-11 rounded-2xl';
+  const iconSize = size === 'sm' ? 'h-4 w-4' : 'h-5 w-5';
+
+  return (
+    <span className={`inline-flex items-center justify-center ${boxSize} ${bg} ${color}`}>
+      <Icon className={iconSize} aria-hidden="true" />
+    </span>
+  );
+}
