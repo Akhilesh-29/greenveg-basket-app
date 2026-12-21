@@ -25,7 +25,7 @@ import {
   upsertCloudAddress,
 } from './utils/auth';
 import { initCapacitor, triggerLightHaptic } from './utils/capacitor';
-import { initPushNotifications } from './utils/notifications';
+import { initPushNotifications, notifyOrderStatusChange } from './utils/notifications';
 import {
   fetchOrdersByIds,
   isSupabaseConfigured,
@@ -47,6 +47,7 @@ import {
 
 const SANITY_CACHE_KEY = 'greenveg_sanity_cache_v1';
 const BASKET_STORAGE_KEY = 'greenveg_basket_v1';
+const LOGIN_SKIPPED_KEY = 'greenveg_login_skipped_v1';
 
 function loadSavedBasket() {
   try {
@@ -239,7 +240,18 @@ export default function App() {
   useEffect(() => {
     if (!isSupabaseConfigured()) return undefined;
 
-    getCurrentSession().then((s) => setSession(s));
+    getCurrentSession().then((s) => {
+      setSession(s);
+      if (!s) {
+        try {
+          if (!localStorage.getItem(LOGIN_SKIPPED_KEY)) {
+            setLoginModalOpen(true);
+          }
+        } catch {
+          // Ignore storage errors
+        }
+      }
+    });
     const unsubscribeAuth = onAuthStateChange((nextSession) => {
       setSession(nextSession);
     });
@@ -337,11 +349,18 @@ export default function App() {
     if (!hasActiveOrders) return undefined;
 
     const unsubscribe = subscribeToOrders((payload) => {
-      if (payload.new?.order_id && payload.new?.status) {
-        setLiveStatuses((prev) => ({
-          ...prev,
-          [payload.new.order_id]: payload.new.status,
-        }));
+      const changedId = payload.new?.order_id;
+      const nextStatus = payload.new?.status;
+      if (changedId && nextStatus) {
+        setLiveStatuses((prev) => {
+          if (prev[changedId] !== nextStatus && orderHistory.some((o) => o.orderId === changedId)) {
+            notifyOrderStatusChange(changedId, nextStatus);
+          }
+          return {
+            ...prev,
+            [changedId]: nextStatus,
+          };
+        });
       }
     });
 
@@ -724,8 +743,22 @@ export default function App() {
             }
             setLoginModalOpen(false);
           }}
-          onSkip={() => setLoginModalOpen(false)}
-          onClose={() => setLoginModalOpen(false)}
+          onSkip={() => {
+            try {
+              localStorage.setItem(LOGIN_SKIPPED_KEY, '1');
+            } catch {
+              // Ignore storage errors
+            }
+            setLoginModalOpen(false);
+          }}
+          onClose={() => {
+            try {
+              localStorage.setItem(LOGIN_SKIPPED_KEY, '1');
+            } catch {
+              // Ignore storage errors
+            }
+            setLoginModalOpen(false);
+          }}
         />
       )}
 

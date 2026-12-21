@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Briefcase, Check, ExternalLink, Home, Loader2, LocateFixed, MapPin, X } from 'lucide-react';
 import config from '../config';
-import { getCurrentGpsPinData, parseCoordsFromMapPin } from '../utils/profile';
+import { getCurrentGpsPinData, parseCoordsFromMapPin, reverseGeocode } from '../utils/profile';
+import DraggableMapPicker from './DraggableMapPicker';
 
 const LABELS = [
   { id: 'Home', Icon: Home },
@@ -53,6 +54,15 @@ export default function AddressFormModal({ initialAddress, onSave, onClose }) {
     } finally {
       setLocating(false);
     }
+  };
+
+  const handleMapPinAdjust = async (nextLat, nextLng) => {
+    const nextPin = `https://maps.google.com/?q=${nextLat},${nextLng}`;
+    setMapPin(nextPin);
+    const geo = await reverseGeocode(nextLat, nextLng);
+    if (geo?.displayName) setDetectedAddress(geo.displayName);
+    if (geo?.street) setStreet(geo.street);
+    if (geo?.area) setArea(geo.area);
   };
 
   const handleSubmit = (e) => {
@@ -153,12 +163,14 @@ export default function AddressFormModal({ initialAddress, onSave, onClose }) {
 
             {coords && (
               <div className="mt-2.5 overflow-hidden rounded-xl border border-[#1B7F3B]/20 bg-[#FAFAF7]">
-                <iframe
-                  title="Pinned delivery location"
-                  src={`https://maps.google.com/maps?q=${coords.lat},${coords.lng}&z=16&output=embed`}
-                  className="h-36 w-full border-0"
-                  loading="lazy"
+                <DraggableMapPicker
+                  lat={coords.lat}
+                  lng={coords.lng}
+                  onChange={handleMapPinAdjust}
                 />
+                <div className="border-t border-gray-200 bg-white px-3 py-1.5 text-[10px] font-semibold text-[#1B7F3B]">
+                  Drag the green pin or tap anywhere on the map to adjust your doorstep
+                </div>
                 <div className="flex items-center justify-between gap-2 px-3 py-2 text-[11px]">
                   <span className="line-clamp-2 text-gray-600">
                     {detectedAddress || `Pinned: ${coords.lat}, ${coords.lng}`}

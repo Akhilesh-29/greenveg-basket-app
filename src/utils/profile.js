@@ -125,7 +125,7 @@ export function updateOrderStatusInHistory(orderId, status) {
  * Reverse-geocodes lat/lng to a human-readable street & area using OpenStreetMap Nominatim.
  * Fails gracefully if offline or rate-limited.
  */
-async function reverseGeocode(lat, lng) {
+export async function reverseGeocode(lat, lng) {
   try {
     const res = await fetch(
       `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`,
