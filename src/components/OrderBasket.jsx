@@ -81,6 +81,7 @@ export default function OrderBasket({
   const [orderSubmitted, setOrderSubmitted] = useState(false);
   const [submittedSummary, setSubmittedSummary] = useState(null);
   const [placingOrder, setPlacingOrder] = useState(false);
+  const [guestCheckoutConfirmed, setGuestCheckoutConfirmed] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [liveStatus, setLiveStatus] = useState('pending');
   const supabaseEnabled = isSupabaseConfigured();
@@ -193,6 +194,17 @@ export default function OrderBasket({
   };
 
   const handlePlaceInAppOrder = async () => {
+    if (!session && supabaseEnabled && onOpenLogin && !guestCheckoutConfirmed) {
+      setGuestCheckoutConfirmed(true);
+      onOpenLogin();
+      return;
+    }
+
+    if (fulfillmentType === 'delivery' && !customerAddress.trim() && onOpenAddressModal) {
+      onOpenAddressModal();
+      return;
+    }
+
     if (!validateFields()) return;
     setPlacingOrder(true);
     setSubmitError('');
@@ -603,6 +615,21 @@ export default function OrderBasket({
                 <h3 className="font-heading text-base font-bold text-[#143D22]">
                   Delivery or Pickup Details
                 </h3>
+
+                {!session && supabaseEnabled && onOpenLogin && (
+                  <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-[#1B7F3B]/25 bg-[#E8F5EC]/60 px-3 py-2.5 text-xs">
+                    <span className="font-medium text-[#143D22]">
+                      Sign up / Login with mobile OTP to save addresses
+                    </span>
+                    <button
+                      type="button"
+                      onClick={onOpenLogin}
+                      className="shrink-0 rounded-lg bg-[#1B7F3B] px-3 py-1.5 text-[11px] font-bold text-white"
+                    >
+                      Login
+                    </button>
+                  </div>
+                )}
 
                 {/* Delivery vs Store Pickup */}
                 <div className="mt-3 grid grid-cols-2 gap-2.5">
