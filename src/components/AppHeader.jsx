@@ -30,16 +30,16 @@ export default function AppHeader({
       <div className="mx-auto max-w-4xl">
         {/* Row 1: Brand + Actions */}
         <div className="flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2">
+          <div className="flex min-w-0 items-center gap-1.5">
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/15 text-amber-300">
               <Sprout className="h-4 w-4" aria-hidden="true" />
             </span>
-            <span className="truncate font-heading text-sm font-extrabold tracking-tight text-white">
+            <span className="truncate font-heading text-[13px] font-extrabold tracking-tight text-white">
               {config.businessName}
             </span>
-            <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-amber-400 px-2 py-0.5 text-[9px] font-extrabold tracking-wide text-[#143D22] uppercase">
+            <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-amber-400 px-1.5 py-0.5 text-[8px] font-extrabold tracking-wide text-[#143D22] uppercase">
               <Zap className="h-2.5 w-2.5 fill-current" aria-hidden="true" />
-              {t.app.freshSameDay}
+              Same-Day
             </span>
           </div>
 

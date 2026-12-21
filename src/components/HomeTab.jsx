@@ -21,10 +21,11 @@ export default function HomeTab({
   onRefreshCatalog,
   refreshing,
   justRefreshed,
-  activeOrder,
   activeOrderStatus,
   onOpenActiveOrder,
   buyAgainProducts = [],
+  wishlistIds = [],
+  onToggleWishlist,
   t,
 }) {
   const getQty = (id) => basket.find((item) => item.id === id)?.quantity || 0;
@@ -62,6 +63,8 @@ export default function HomeTab({
                 qty={getQty(product.id)}
                 onAdd={onAdd}
                 onUpdateQty={onUpdateQty}
+                isWishlisted={wishlistIds.includes(product.id)}
+                onToggleWishlist={onToggleWishlist}
                 outOfStockLabel={t.products.outOfStock}
                 addLabel={t.app.addBtn}
                 soldOutLabel={t.app.soldOut}
@@ -174,6 +177,8 @@ export default function HomeTab({
                   qty={getQty(product.id)}
                   onAdd={onAdd}
                   onUpdateQty={onUpdateQty}
+                  isWishlisted={wishlistIds.includes(product.id)}
+                  onToggleWishlist={onToggleWishlist}
                   compact
                   outOfStockLabel={t.products.outOfStock}
                   addLabel={t.app.addBtn}
@@ -263,6 +268,8 @@ export default function HomeTab({
               qty={getQty(product.id)}
               onAdd={onAdd}
               onUpdateQty={onUpdateQty}
+              isWishlisted={wishlistIds.includes(product.id)}
+              onToggleWishlist={onToggleWishlist}
               outOfStockLabel={t.products.outOfStock}
               addLabel={t.app.addBtn}
               soldOutLabel={t.app.soldOut}

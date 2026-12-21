@@ -1,14 +1,16 @@
-import { AlertCircle, Minus, Plus } from 'lucide-react';
+import { AlertCircle, Heart, Minus, Plus } from 'lucide-react';
 import config from '../config';
 
 /**
- * Refined Zepto/Blinkit-style product card with soft image stage and crisp ADD / stepper.
+ * Refined Zepto/Blinkit-style product card with soft image stage, wishlist heart, and crisp ADD / stepper.
  */
 export default function ProductCard({
   product,
   qty,
   onAdd,
   onUpdateQty,
+  isWishlisted = false,
+  onToggleWishlist,
   compact = false,
   outOfStockLabel = 'Out of Stock',
   addLabel = 'ADD',
@@ -36,6 +38,21 @@ export default function ProductCard({
             <span className="absolute top-1.5 left-1.5 rounded-md bg-[#1B7F3B] px-1.5 py-0.5 text-[9px] font-extrabold tracking-wide text-white uppercase shadow-xs">
               {product.badge}
             </span>
+          )}
+          {onToggleWishlist && (
+            <button
+              type="button"
+              onClick={() => onToggleWishlist(product.id)}
+              aria-label={isWishlisted ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
+              className="absolute top-1.5 right-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 shadow-xs backdrop-blur-xs transition active:scale-90"
+            >
+              <Heart
+                className={`h-3.5 w-3.5 ${
+                  isWishlisted ? 'fill-rose-500 text-rose-500' : 'text-gray-400'
+                }`}
+                aria-hidden="true"
+              />
+            </button>
           )}
           {outOfStock && (
             <span className="absolute inset-x-1.5 bottom-1.5 inline-flex items-center justify-center gap-1 rounded-md bg-gray-900/85 px-1.5 py-0.5 text-[9px] font-bold text-white uppercase">

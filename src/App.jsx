@@ -49,6 +49,17 @@ import {
 const SANITY_CACHE_KEY = 'greenveg_sanity_cache_v1';
 const BASKET_STORAGE_KEY = 'greenveg_basket_v1';
 const LOGIN_SKIPPED_KEY = 'greenveg_login_skipped_v1';
+const WISHLIST_STORAGE_KEY = 'greenveg_wishlist_v1';
+
+function loadSavedWishlist() {
+  try {
+    const raw = localStorage.getItem(WISHLIST_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
 
 function loadSavedBasket() {
   try {
@@ -103,6 +114,7 @@ export default function App() {
   const [session, setSession] = useState(null);
   const [loginModalOpen, setLoginModalOpen] = useState(false);
   const [loginMandatory, setLoginMandatory] = useState(false);
+  const [wishlistIds, setWishlistIds] = useState(() => loadSavedWishlist());
 
   const initialCache = useMemo(() => loadSanityCache(), []);
   const [products, setProducts] = useState(initialCache.products || productsData);
@@ -135,6 +147,14 @@ export default function App() {
       // Ignore storage quota / privacy mode errors
     }
   }, [basket]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(wishlistIds));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [wishlistIds]);
 
   const loadLiveCatalog = useCallback(async (showFeedback = false) => {
     if (showFeedback) setRefreshing(true);
@@ -341,6 +361,26 @@ export default function App() {
       .filter(Boolean)
       .slice(0, 8);
   }, [orderHistory, products]);
+
+  const wishlistProducts = useMemo(() => {
+    return wishlistIds
+      .map((id) => products.find((p) => p.id === id))
+      .filter(Boolean);
+  }, [wishlistIds, products]);
+
+  const handleToggleWishlist = (productId) => {
+    if (!session) {
+      setLoginMandatory(false);
+      setLoginModalOpen(true);
+      return;
+    }
+    triggerLightHaptic();
+    setWishlistIds((prev) =>
+      prev.includes(productId)
+        ? prev.filter((id) => id !== productId)
+        : [productId, ...prev]
+    );
+  };
 
   useEffect(() => {
     if (!isSupabaseConfigured() || orderHistory.length === 0) return undefined;
@@ -596,10 +636,14 @@ export default function App() {
         showSearch={activeTab === 'home' || activeTab === 'categories'}
         activeAddress={activeAddress}
         onOpenAddress={() => {
+          if (!session) {
+            setLoginMandatory(false);
+            setLoginModalOpen(true);
+            return;
+          }
           setEditingAddress(null);
           setAddressModalOpen(true);
         }}
-        onOpenAccount={() => handleChangeTab('account')}
         t={t}
       />
 
@@ -625,6 +669,8 @@ export default function App() {
             }
             onOpenActiveOrder={(order) => setSelectedOrder(order)}
             buyAgainProducts={buyAgainProducts}
+            wishlistIds={wishlistIds}
+            onToggleWishlist={handleToggleWishlist}
             t={t}
           />
         )}
@@ -640,6 +686,8 @@ export default function App() {
             basket={basket}
             onAdd={handleAddToBasket}
             onUpdateQty={handleUpdateQty}
+            wishlistIds={wishlistIds}
+            onToggleWishlist={handleToggleWishlist}
             t={t}
           />
         )}
@@ -695,6 +743,12 @@ export default function App() {
               });
               setOrderHistory([]);
               setLiveStatuses({});
+              setWishlistIds([]);
+              try {
+                localStorage.removeItem(WISHLIST_STORAGE_KEY);
+              } catch {
+                // Ignore storage errors
+              }
               setLoginMandatory(false);
               setLoginModalOpen(true);
             }}
@@ -713,6 +767,11 @@ export default function App() {
             liveStatuses={liveStatuses}
             onSelectOrder={(order) => setSelectedOrder(order)}
             onReorder={handleReorder}
+            wishlistProducts={wishlistProducts}
+            basket={basket}
+            onAddToBasket={handleAddToBasket}
+            onUpdateQty={handleUpdateQty}
+            onToggleWishlist={handleToggleWishlist}
             t={t}
           />
         )}

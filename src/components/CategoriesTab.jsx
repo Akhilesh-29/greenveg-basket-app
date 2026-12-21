@@ -16,6 +16,8 @@ export default function CategoriesTab({
   basket,
   onAdd,
   onUpdateQty,
+  wishlistIds = [],
+  onToggleWishlist,
   t,
 }) {
   const [activeSubcategory, setActiveSubcategory] = useState('All');
@@ -136,6 +138,8 @@ export default function CategoriesTab({
                 qty={getQty(product.id)}
                 onAdd={onAdd}
                 onUpdateQty={onUpdateQty}
+                isWishlisted={wishlistIds.includes(product.id)}
+                onToggleWishlist={onToggleWishlist}
                 compact
                 outOfStockLabel={t.products.outOfStock}
                 addLabel={t.app.addBtn}
