@@ -7,7 +7,7 @@ export function isSupabaseConfigured() {
   return Boolean(config.supabase?.url?.trim() && config.supabase?.anonKey?.trim());
 }
 
-function getSupabase() {
+export function getSupabase() {
   if (!isSupabaseConfigured()) return null;
   if (!supabaseClient) {
     supabaseClient = createClient(config.supabase.url.trim(), config.supabase.anonKey.trim());
@@ -43,6 +43,7 @@ export async function createInAppOrder(order) {
 
   const payload = {
     order_id: order.orderId,
+    ...(order.customerId ? { customer_id: order.customerId } : {}),
     customer_name: order.customerName,
     customer_phone: order.customerPhone,
     fulfillment_type: order.fulfillmentType,

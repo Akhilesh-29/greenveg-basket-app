@@ -57,6 +57,8 @@ export default function OrderBasket({
   onClear,
   onBrowseProducts,
   profile,
+  session,
+  onOpenLogin,
   activeAddress,
   onSelectAddress,
   onOpenAddressModal,
@@ -197,6 +199,7 @@ export default function OrderBasket({
 
     const orderPayload = {
       orderId,
+      customerId: session?.user?.id || null,
       createdAt: new Date().toISOString(),
       items: basket,
       subtotal,

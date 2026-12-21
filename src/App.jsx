@@ -6,6 +6,7 @@ import BottomNav from './components/BottomNav';
 import CategoriesTab from './components/CategoriesTab';
 import FloatingCartBar from './components/FloatingCartBar';
 import HomeTab from './components/HomeTab';
+import LoginModal from './components/LoginModal';
 import OfflineBanner from './components/OfflineBanner';
 import OrderBasket from './components/OrderBasket';
 import OrderDetailsModal from './components/OrderDetailsModal';
@@ -13,7 +14,18 @@ import offersData from './data/offers.json';
 import productsData from './data/products.json';
 import { translations } from './i18n/translations';
 import { initAnalytics, trackEvent } from './utils/analytics';
+import {
+  deleteCloudAddress,
+  fetchCloudCustomerData,
+  fetchCustomerCloudOrders,
+  getCurrentSession,
+  onAuthStateChange,
+  signOutCustomer,
+  syncCustomerProfileToCloud,
+  upsertCloudAddress,
+} from './utils/auth';
 import { initCapacitor, triggerLightHaptic } from './utils/capacitor';
+import { initPushNotifications } from './utils/notifications';
 import {
   fetchOrdersByIds,
   isSupabaseConfigured,
@@ -86,6 +98,8 @@ export default function App() {
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [liveStatuses, setLiveStatuses] = useState({});
   const [reorderNotice, setReorderNotice] = useState('');
+  const [session, setSession] = useState(null);
+  const [loginModalOpen, setLoginModalOpen] = useState(false);
 
   const initialCache = useMemo(() => loadSanityCache(), []);
   const [products, setProducts] = useState(initialCache.products || productsData);
@@ -96,8 +110,20 @@ export default function App() {
   const [refreshing, setRefreshing] = useState(false);
   const [justRefreshed, setJustRefreshed] = useState(false);
 
-  const navStateRef = useRef({ addressModalOpen, selectedOrder, searchQuery, activeTab });
-  navStateRef.current = { addressModalOpen, selectedOrder, searchQuery, activeTab };
+  const navStateRef = useRef({
+    addressModalOpen,
+    selectedOrder,
+    loginModalOpen,
+    searchQuery,
+    activeTab,
+  });
+  navStateRef.current = {
+    addressModalOpen,
+    selectedOrder,
+    loginModalOpen,
+    searchQuery,
+    activeTab,
+  };
 
   useEffect(() => {
     try {
@@ -173,6 +199,10 @@ export default function App() {
       onResume: () => refreshRef.current(),
       onBackButton: () => {
         const current = navStateRef.current;
+        if (current.loginModalOpen) {
+          setLoginModalOpen(false);
+          return true;
+        }
         if (current.selectedOrder) {
           setSelectedOrder(null);
           return true;
@@ -204,6 +234,75 @@ export default function App() {
       cleanupCapacitor();
     };
   }, [loadLiveCatalog]);
+
+  // Auth session listener + Push Notifications registration
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return undefined;
+
+    getCurrentSession().then((s) => setSession(s));
+    const unsubscribeAuth = onAuthStateChange((nextSession) => {
+      setSession(nextSession);
+    });
+
+    const cleanupPush = initPushNotifications((token) => {
+      getCurrentSession().then((s) => {
+        if (s?.user?.id && token) {
+          syncCustomerProfileToCloud(s.user.id, { fcmToken: token }).catch(() => {});
+        }
+      });
+    });
+
+    return () => {
+      unsubscribeAuth();
+      cleanupPush();
+    };
+  }, []);
+
+  // Sync cloud profile, addresses & orders when logged in
+  useEffect(() => {
+    const userId = session?.user?.id;
+    if (!userId || !isSupabaseConfigured()) return undefined;
+
+    let cancelled = false;
+    Promise.all([
+      fetchCloudCustomerData(userId).catch(() => null),
+      fetchCustomerCloudOrders(userId).catch(() => []),
+    ]).then(([cloudProfile, cloudOrders]) => {
+      if (cancelled) return;
+
+      if (cloudProfile) {
+        setProfile((prev) => {
+          const mergedAddresses =
+            cloudProfile.addresses.length > 0 ? cloudProfile.addresses : prev.addresses;
+          const next = {
+            name: cloudProfile.name || prev.name,
+            phone: cloudProfile.phone || prev.phone,
+            addresses: mergedAddresses,
+            defaultAddressId:
+              cloudProfile.defaultAddressId || mergedAddresses[0]?.id || null,
+          };
+          saveProfile(next);
+          return next;
+        });
+      }
+
+      if (Array.isArray(cloudOrders) && cloudOrders.length > 0) {
+        setOrderHistory((prev) => {
+          const merged = [...cloudOrders];
+          prev.forEach((localOrder) => {
+            if (!merged.some((o) => o.orderId === localOrder.orderId)) {
+              merged.push(localOrder);
+            }
+          });
+          return merged.slice(0, 20);
+        });
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [session?.user?.id]);
 
   const hasActiveOrders = useMemo(() => {
     return orderHistory.some((o) => {
@@ -304,6 +403,12 @@ export default function App() {
     setProfile((prev) => {
       const next = typeof updater === 'function' ? updater(prev) : { ...prev, ...updater };
       saveProfile(next);
+      if (session?.user?.id) {
+        syncCustomerProfileToCloud(session.user.id, {
+          name: next.name,
+          phone: next.phone,
+        }).catch(() => {});
+      }
       return next;
     });
   };
@@ -320,6 +425,9 @@ export default function App() {
         defaultAddressId: addressObj.id,
       };
     });
+    if (session?.user?.id) {
+      upsertCloudAddress(session.user.id, addressObj, true).catch(() => {});
+    }
     setAddressModalOpen(false);
     setEditingAddress(null);
   };
@@ -337,6 +445,9 @@ export default function App() {
         defaultAddressId: nextDefault,
       };
     });
+    if (session?.user?.id) {
+      deleteCloudAddress(session.user.id, addressId).catch(() => {});
+    }
   };
 
   const handleSelectDefaultAddress = (addressId) => {
@@ -521,6 +632,8 @@ export default function App() {
               onClear={handleClearBasket}
               onBrowseProducts={() => handleChangeTab('home')}
               profile={profile}
+              session={session}
+              onOpenLogin={() => setLoginModalOpen(true)}
               activeAddress={activeAddress}
               onSelectAddress={handleSelectDefaultAddress}
               onOpenAddressModal={() => {
@@ -536,6 +649,12 @@ export default function App() {
         {activeTab === 'account' && (
           <AccountTab
             profile={profile}
+            session={session}
+            onOpenLogin={() => setLoginModalOpen(true)}
+            onSignOut={async () => {
+              await signOutCustomer();
+              setSession(null);
+            }}
             onUpdateProfile={updateAndPersistProfile}
             onAddAddress={() => {
               setEditingAddress(null);
@@ -590,6 +709,23 @@ export default function App() {
           onReorder={handleReorder}
           onCancelOrder={handleCancelOrder}
           onClose={() => setSelectedOrder(null)}
+        />
+      )}
+
+      {loginModalOpen && (
+        <LoginModal
+          onSuccess={(newSession, phoneDigits) => {
+            if (newSession) setSession(newSession);
+            if (phoneDigits) {
+              updateAndPersistProfile((prev) => ({
+                ...prev,
+                phone: prev.phone || phoneDigits,
+              }));
+            }
+            setLoginModalOpen(false);
+          }}
+          onSkip={() => setLoginModalOpen(false)}
+          onClose={() => setLoginModalOpen(false)}
         />
       )}
 

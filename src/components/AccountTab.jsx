@@ -4,6 +4,8 @@ import {
   ChevronRight,
   Clock,
   ExternalLink,
+  LogIn,
+  LogOut,
   MapPin,
   MessageCircle,
   Pencil,
@@ -30,6 +32,9 @@ import FaqSection from './FaqSection';
  */
 export default function AccountTab({
   profile,
+  session,
+  onOpenLogin,
+  onSignOut,
   onUpdateProfile,
   onAddAddress,
   onEditAddress,
@@ -87,20 +92,51 @@ export default function AccountTab({
           </div>
 
           {!editingIdentity && (
-            <button
-              type="button"
-              onClick={() => {
-                setNameInput(profile.name || '');
-                setPhoneInput(profile.phone || '');
-                setEditingIdentity(true);
-              }}
-              className="inline-flex items-center gap-1 rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs font-bold text-[#143D22]"
-            >
-              <Pencil className="h-3 w-3" aria-hidden="true" />
-              <span>Edit</span>
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setNameInput(profile.name || '');
+                  setPhoneInput(profile.phone || '');
+                  setEditingIdentity(true);
+                }}
+                className="inline-flex items-center gap-1 rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs font-bold text-[#143D22]"
+              >
+                <Pencil className="h-3 w-3" aria-hidden="true" />
+                <span>Edit</span>
+              </button>
+
+              {session ? (
+                <button
+                  type="button"
+                  onClick={onSignOut}
+                  className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-bold text-red-700"
+                >
+                  <LogOut className="h-3 w-3" aria-hidden="true" />
+                  <span>Logout</span>
+                </button>
+              ) : (
+                onOpenLogin && (
+                  <button
+                    type="button"
+                    onClick={onOpenLogin}
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#1B7F3B] px-2.5 py-1.5 text-xs font-bold text-white"
+                  >
+                    <LogIn className="h-3 w-3" aria-hidden="true" />
+                    <span>Login</span>
+                  </button>
+                )
+              )}
+            </div>
           )}
         </div>
+
+        {session && (
+          <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-[#E8F5EC] px-2.5 py-0.5 text-[10px] font-extrabold text-[#1B7F3B]">
+            <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+            <span>Verified · Synced to cloud</span>
+          </p>
+        )}
 
         {savedToast && (
           <p className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#1B7F3B]">
