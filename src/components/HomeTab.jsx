@@ -32,6 +32,7 @@ export default function HomeTab({
   activeOrder,
   activeOrderStatus,
   onOpenActiveOrder,
+  buyAgainProducts = [],
   t,
 }) {
   const getQty = (id) => basket.find((item) => item.id === id)?.quantity || 0;
@@ -160,6 +161,37 @@ export default function HomeTab({
         <Sparkles className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
         <p className="line-clamp-2 font-medium">{config.todaysAvailabilityNote}</p>
       </div>
+
+      {/* Buy Again (Frequently Ordered Items) */}
+      {buyAgainProducts.length > 0 && (
+        <section aria-label="Buy Again">
+          <div className="mb-2.5 flex items-center justify-between">
+            <h2 className="font-heading text-base font-extrabold text-[#143D22]">
+              Buy Again
+            </h2>
+            <span className="text-[11px] font-semibold text-gray-500">
+              Your favorites
+            </span>
+          </div>
+
+          <div className="flex gap-2.5 overflow-x-auto pb-1 no-scrollbar">
+            {buyAgainProducts.map((product) => (
+              <div key={product.id} className="w-36 shrink-0">
+                <ProductCard
+                  product={product}
+                  qty={getQty(product.id)}
+                  onAdd={onAdd}
+                  onUpdateQty={onUpdateQty}
+                  compact
+                  outOfStockLabel={t.products.outOfStock}
+                  addLabel={t.app.addBtn}
+                  soldOutLabel={t.app.soldOut}
+                />
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Shop by Category Grid */}
       <section aria-label="Shop by Category">

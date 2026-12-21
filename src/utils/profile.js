@@ -106,6 +106,22 @@ export function saveOrderToHistory(order) {
 }
 
 /**
+ * Updates the cached status of an order in localStorage history.
+ */
+export function updateOrderStatusInHistory(orderId, status) {
+  try {
+    const existing = loadOrderHistory();
+    const next = existing.map((o) =>
+      o.orderId === orderId ? { ...o, status } : o
+    );
+    localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(next));
+    return next;
+  } catch {
+    return [];
+  }
+}
+
+/**
  * Requests GPS coordinates via Capacitor Geolocation (or browser fallback)
  * and returns a shareable Google Maps pin URL.
  */

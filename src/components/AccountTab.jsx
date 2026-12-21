@@ -4,7 +4,6 @@ import {
   ChevronRight,
   Clock,
   ExternalLink,
-  Lock,
   MapPin,
   MessageCircle,
   Pencil,
@@ -24,7 +23,6 @@ import { formatAddressText } from '../utils/profile';
 import { buildWhatsAppUrl, getQuickOrderMessage } from '../utils/whatsapp';
 import { trackEvent } from '../utils/analytics';
 import FaqSection from './FaqSection';
-import OwnerOrdersModal from './OwnerOrdersModal';
 
 /**
  * Account & Store Hub: zero-friction profile, saved addresses, past orders with
@@ -47,7 +45,6 @@ export default function AccountTab({
   const [nameInput, setNameInput] = useState(profile.name || '');
   const [phoneInput, setPhoneInput] = useState(profile.phone || '');
   const [savedToast, setSavedToast] = useState(false);
-  const [ownerModalOpen, setOwnerModalOpen] = useState(false);
 
   const activeOrders = orderHistory.filter((o) => {
     const status = liveStatuses[o.orderId] || o.status || 'pending';
@@ -442,22 +439,11 @@ export default function AccountTab({
 
       {/* 5. Delivery & Pickup Info */}
       <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-xs">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <Truck className="h-5 w-5 text-[#1B7F3B]" aria-hidden="true" />
-            <h2 className="font-heading text-base font-extrabold text-[#143D22]">
-              Delivery &amp; Store Info
-            </h2>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setOwnerModalOpen(true)}
-            className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-[#FAFAF7] px-3 py-1 text-[11px] font-bold text-gray-600 transition hover:border-[#1B7F3B] hover:text-[#1B7F3B]"
-          >
-            <Lock className="h-3 w-3" aria-hidden="true" />
-            <span>Owner Mode</span>
-          </button>
+        <div className="flex items-center gap-2.5">
+          <Truck className="h-5 w-5 text-[#1B7F3B]" aria-hidden="true" />
+          <h2 className="font-heading text-base font-extrabold text-[#143D22]">
+            Delivery &amp; Store Info
+          </h2>
         </div>
 
         <div className="mt-3 space-y-2 text-xs text-gray-700">
@@ -499,20 +485,6 @@ export default function AccountTab({
       <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
         <FaqSection />
       </div>
-
-      {/* 7. Store Owner Dashboard Trigger */}
-      <div className="pt-2 text-center">
-        <button
-          type="button"
-          onClick={() => setOwnerModalOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-gray-500 transition hover:text-[#1B7F3B]"
-        >
-          <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Store Owner Mode</span>
-        </button>
-      </div>
-
-      {ownerModalOpen && <OwnerOrdersModal onClose={() => setOwnerModalOpen(false)} />}
     </div>
   );
 }

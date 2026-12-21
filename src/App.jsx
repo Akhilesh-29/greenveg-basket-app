@@ -13,17 +13,19 @@ import offersData from './data/offers.json';
 import productsData from './data/products.json';
 import { translations } from './i18n/translations';
 import { initAnalytics, trackEvent } from './utils/analytics';
-import { initCapacitor } from './utils/capacitor';
+import { initCapacitor, triggerLightHaptic } from './utils/capacitor';
 import {
   fetchOrdersByIds,
   isSupabaseConfigured,
   subscribeToOrders,
+  updateOrderStatus,
 } from './utils/orders';
 import {
   loadOrderHistory,
   loadProfile,
   saveOrderToHistory,
   saveProfile,
+  updateOrderStatusInHistory,
 } from './utils/profile';
 import {
   fetchSanityCategories,
@@ -83,6 +85,7 @@ export default function App() {
   const [editingAddress, setEditingAddress] = useState(null);
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [liveStatuses, setLiveStatuses] = useState({});
+  const [reorderNotice, setReorderNotice] = useState('');
 
   const initialCache = useMemo(() => loadSanityCache(), []);
   const [products, setProducts] = useState(initialCache.products || productsData);
@@ -202,10 +205,37 @@ export default function App() {
     };
   }, [loadLiveCatalog]);
 
+  const hasActiveOrders = useMemo(() => {
+    return orderHistory.some((o) => {
+      const st = liveStatuses[o.orderId] || o.status || 'pending';
+      return ['pending', 'confirmed', 'packing', 'out_for_delivery'].includes(st);
+    });
+  }, [orderHistory, liveStatuses]);
+
+  const buyAgainProducts = useMemo(() => {
+    if (orderHistory.length === 0) return [];
+    const counts = new Map();
+    orderHistory.forEach((order) => {
+      (order.items || []).forEach((item) => {
+        if (!item?.id) return;
+        counts.set(item.id, (counts.get(item.id) || 0) + 1);
+      });
+    });
+
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .map(([id]) => products.find((p) => p.id === id && p.inStock))
+      .filter(Boolean)
+      .slice(0, 8);
+  }, [orderHistory, products]);
+
   useEffect(() => {
     if (!isSupabaseConfigured() || orderHistory.length === 0) return undefined;
 
     refreshLiveStatuses();
+
+    // Only keep a Realtime WebSocket and polling interval active while an order is in progress
+    if (!hasActiveOrders) return undefined;
 
     const unsubscribe = subscribeToOrders((payload) => {
       if (payload.new?.order_id && payload.new?.status) {
@@ -239,7 +269,7 @@ export default function App() {
       window.removeEventListener('online', handleVisibilityOrFocus);
       window.clearInterval(intervalId);
     };
-  }, [orderHistory, refreshLiveStatuses]);
+  }, [orderHistory, hasActiveOrders, refreshLiveStatuses]);
 
   const latestActiveOrder = useMemo(() => {
     return (
@@ -314,6 +344,7 @@ export default function App() {
   };
 
   const handleOrderComplete = (orderData) => {
+    triggerLightHaptic();
     const nextHistory = saveOrderToHistory({
       orderId: orderData.orderId,
       createdAt: orderData.createdAt,
@@ -337,19 +368,46 @@ export default function App() {
     }
   };
 
+  const handleCancelOrder = async (orderId) => {
+    await updateOrderStatus(orderId, 'cancelled');
+    setLiveStatuses((prev) => ({ ...prev, [orderId]: 'cancelled' }));
+    const nextHistory = updateOrderStatusInHistory(orderId, 'cancelled');
+    if (nextHistory.length > 0) setOrderHistory(nextHistory);
+  };
+
   const handleReorder = (pastItems) => {
-    const reordered = pastItems.map((item) => {
+    const skipped = [];
+    const reordered = [];
+
+    pastItems.forEach((item) => {
       const liveMatch = products.find((p) => p.id === item.id);
-      return liveMatch
-        ? { ...liveMatch, quantity: item.quantity }
-        : { ...item };
+      if (liveMatch) {
+        if (liveMatch.inStock) {
+          reordered.push({ ...liveMatch, quantity: item.quantity });
+        } else {
+          skipped.push(liveMatch.name);
+        }
+      } else {
+        skipped.push(item.name);
+      }
     });
-    setBasket(reordered);
-    setActiveTab('basket');
-    window.scrollTo({ top: 0, behavior: 'instant' });
+
+    if (reordered.length > 0) {
+      setBasket(reordered);
+      setActiveTab('basket');
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    if (skipped.length > 0) {
+      setReorderNotice(
+        `Skipped out-of-stock item${skipped.length > 1 ? 's' : ''}: ${skipped.join(', ')}`
+      );
+      setTimeout(() => setReorderNotice(''), 5000);
+    }
   };
 
   const handleAddToBasket = (product) => {
+    triggerLightHaptic();
     setBasket((prev) => {
       const existing = prev.find((item) => item.id === product.id);
       if (existing) {
@@ -434,6 +492,7 @@ export default function App() {
                 : null
             }
             onOpenActiveOrder={(order) => setSelectedOrder(order)}
+            buyAgainProducts={buyAgainProducts}
             t={t}
           />
         )}
@@ -529,8 +588,18 @@ export default function App() {
           order={selectedOrder}
           liveStatus={liveStatuses[selectedOrder.orderId] || selectedOrder.status}
           onReorder={handleReorder}
+          onCancelOrder={handleCancelOrder}
           onClose={() => setSelectedOrder(null)}
         />
+      )}
+
+      {reorderNotice && (
+        <div
+          role="status"
+          className="fixed inset-x-4 bottom-20 z-50 mx-auto max-w-md rounded-2xl bg-[#143D22] px-4 py-3 text-center text-xs font-semibold text-white shadow-lg"
+        >
+          {reorderNotice}
+        </div>
       )}
     </div>
   );

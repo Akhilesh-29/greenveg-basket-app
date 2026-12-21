@@ -1,18 +1,43 @@
-import { CheckCircle2, Clock, MapPin, MessageCircle, Package, RotateCcw, Store, Truck, X } from 'lucide-react';
+import { useState } from 'react';
+import { CheckCircle2, Clock, Loader2, MapPin, MessageCircle, Package, RotateCcw, Store, Truck, X, XCircle } from 'lucide-react';
 import config from '../config';
-import { ORDER_STATUS_BADGE, ORDER_STATUS_STEPS } from '../utils/orders';
+import { isSupabaseConfigured, ORDER_STATUS_BADGE, ORDER_STATUS_STEPS } from '../utils/orders';
 import { buildWhatsAppUrl } from '../utils/whatsapp';
 
 /**
  * Informative, user-friendly order receipt & live status tracker modal.
  */
-export default function OrderDetailsModal({ order, liveStatus, onReorder, onClose }) {
+export default function OrderDetailsModal({
+  order,
+  liveStatus,
+  onReorder,
+  onCancelOrder,
+  onClose,
+}) {
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState('');
+
   if (!order) return null;
 
   const status = liveStatus || order.status || 'pending';
   const badge = ORDER_STATUS_BADGE[status] || ORDER_STATUS_BADGE.pending;
   const isActive = ['pending', 'confirmed', 'packing', 'out_for_delivery'].includes(status);
+  const canCancel = status === 'pending' && isSupabaseConfigured() && Boolean(onCancelOrder);
   const currentStepIdx = ORDER_STATUS_STEPS.findIndex((s) => s.key === status);
+
+  const handleConfirmCancel = async () => {
+    setCancelling(true);
+    setCancelError('');
+    try {
+      await onCancelOrder(order.orderId);
+      setConfirmCancel(false);
+    } catch {
+      setCancelError('Could not cancel right now. Please try again or tap Help.');
+    } finally {
+      setCancelling(false);
+    }
+  };
 
   const items = Array.isArray(order.items) ? order.items : [];
   const helpMessage = `Hi ${config.businessName}, I have a question about my order ${order.orderId}.`;
@@ -190,28 +215,72 @@ export default function OrderDetailsModal({ order, liveStatus, onReorder, onClos
         </div>
 
         {/* Actions */}
-        <div className="mt-4 flex gap-2.5">
-          <button
-            type="button"
-            onClick={() => {
-              onReorder(items);
-              onClose();
-            }}
-            className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-2xl bg-[#1B7F3B] px-4 py-2.5 text-sm font-bold text-white shadow-sm active:scale-[0.99]"
-          >
-            <RotateCcw className="h-4 w-4" aria-hidden="true" />
-            <span>Reorder Items</span>
-          </button>
+        <div className="mt-4 space-y-2.5">
+          {cancelError && (
+            <p className="rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
+              {cancelError}
+            </p>
+          )}
 
-          <a
-            href={buildWhatsAppUrl(helpMessage)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-2xl border border-[#1B7F3B]/30 bg-white px-4 py-2.5 text-xs font-bold text-[#1B7F3B]"
-          >
-            <MessageCircle className="h-4 w-4" aria-hidden="true" />
-            <span>Help</span>
-          </a>
+          <div className="flex gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                onReorder(items);
+                onClose();
+              }}
+              className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-2xl bg-[#1B7F3B] px-4 py-2.5 text-sm font-bold text-white shadow-sm active:scale-[0.99]"
+            >
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              <span>Reorder Items</span>
+            </button>
+
+            <a
+              href={buildWhatsAppUrl(helpMessage)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-2xl border border-[#1B7F3B]/30 bg-white px-4 py-2.5 text-xs font-bold text-[#1B7F3B]"
+            >
+              <MessageCircle className="h-4 w-4" aria-hidden="true" />
+              <span>Help</span>
+            </a>
+          </div>
+
+          {canCancel && (
+            !confirmCancel ? (
+              <button
+                type="button"
+                onClick={() => setConfirmCancel(true)}
+                className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-2xl border border-red-200 bg-white px-4 py-2 text-xs font-bold text-red-600 transition hover:bg-red-50"
+              >
+                <XCircle className="h-4 w-4" aria-hidden="true" />
+                <span>Cancel Order</span>
+              </button>
+            ) : (
+              <div className="flex items-center justify-between gap-2 rounded-2xl border border-red-200 bg-red-50 p-3">
+                <span className="text-xs font-bold text-red-800">Cancel this order?</span>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmCancel(false)}
+                    disabled={cancelling}
+                    className="rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-gray-700"
+                  >
+                    Keep
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleConfirmCancel}
+                    disabled={cancelling}
+                    className="inline-flex items-center gap-1 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-60"
+                  >
+                    {cancelling && <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />}
+                    <span>Yes, Cancel</span>
+                  </button>
+                </div>
+              </div>
+            )
+          )}
         </div>
       </div>
     </div>

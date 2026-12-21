@@ -1,7 +1,16 @@
 import { App as CapApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
+import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
+
+/**
+ * Triggers a subtle native tactile tap on Android/iOS (no-op on web).
+ */
+export function triggerLightHaptic() {
+  if (!Capacitor.isNativePlatform()) return;
+  Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
+}
 
 const NATIVE_SCHEME_PREFIXES = ['tel:', 'mailto:', 'sms:', 'geo:', 'whatsapp:'];
 
