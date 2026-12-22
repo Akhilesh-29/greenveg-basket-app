@@ -8,9 +8,7 @@ import {
   LogIn,
   LogOut,
   MapPin,
-  MessageCircle,
   Pencil,
-  Phone,
   Plus,
   RotateCcw,
   ShieldCheck,
@@ -23,8 +21,6 @@ import {
 import config from '../config';
 import { ORDER_STATUS_BADGE } from '../utils/orders';
 import { formatAddressText } from '../utils/profile';
-import { buildWhatsAppUrl, getQuickOrderMessage } from '../utils/whatsapp';
-import { trackEvent } from '../utils/analytics';
 import FaqSection from './FaqSection';
 import ProductCard from './ProductCard';
 
@@ -493,41 +489,37 @@ export default function AccountTab({
         </>
       )}
 
-      {/* 4. Quick Store Actions */}
-      <div className="grid grid-cols-3 gap-2.5">
-        <a
-          href={config.phoneHref}
-          className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-gray-200 bg-white p-3.5 text-center shadow-xs active:scale-95"
-        >
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E8F5EC] text-[#1B7F3B]">
-            <Phone className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <span className="text-xs font-bold text-[#143D22]">Call Store</span>
-        </a>
-
-        <a
-          href={buildWhatsAppUrl(getQuickOrderMessage())}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={() => trackEvent('whatsapp_click', { location: 'account_tab' })}
-          className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-gray-200 bg-white p-3.5 text-center shadow-xs active:scale-95"
-        >
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E8F5EC] text-[#1B7F3B]">
-            <MessageCircle className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <span className="text-xs font-bold text-[#143D22]">WhatsApp</span>
-        </a>
+      {/* 4. Store Pickup & Directions */}
+      <div className="grid grid-cols-2 gap-2.5">
+        <div className="flex flex-col justify-between rounded-2xl border border-gray-200 bg-white p-3.5 shadow-xs">
+          <div className="flex items-center gap-2">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E8F5EC] text-[#1B7F3B]">
+              <Store className="h-4.5 w-4.5" aria-hidden="true" />
+            </span>
+            <span className="text-xs font-extrabold text-[#143D22]">Store Pickup</span>
+          </div>
+          <p className="mt-2 text-[11px] leading-snug text-gray-600">
+            {config.address.line1}, {config.address.city}
+          </p>
+          <p className="mt-1 text-[10px] font-semibold text-[#1B7F3B]">
+            {config.timings.pickupHours}
+          </p>
+        </div>
 
         <a
           href={config.googleMapsLink}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-gray-200 bg-white p-3.5 text-center shadow-xs active:scale-95"
+          className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#1B7F3B]/25 bg-[#E8F5EC]/50 p-3.5 text-center shadow-xs transition active:scale-95"
         >
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E8F5EC] text-[#1B7F3B]">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1B7F3B] text-white">
             <MapPin className="h-5 w-5" aria-hidden="true" />
           </span>
-          <span className="text-xs font-bold text-[#143D22]">Directions</span>
+          <span className="text-xs font-extrabold text-[#143D22]">Directions to Store</span>
+          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#1B7F3B]">
+            <span>Open in Maps</span>
+            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+          </span>
         </a>
       </div>
 

@@ -1,12 +1,10 @@
-import { ChevronDown, Globe, MapPin, MessageCircle, Search, Sprout, Zap } from 'lucide-react';
+import { ChevronDown, Globe, MapPin, Search, Sprout, Zap } from 'lucide-react';
 import config from '../config';
 import { formatAddressText } from '../utils/profile';
-import { buildWhatsAppUrl, getQuickOrderMessage } from '../utils/whatsapp';
-import { trackEvent } from '../utils/analytics';
 
 /**
  * Clean 3-row quick-commerce header:
- * Row 1: Brand + Same-Day pill + Language & WhatsApp
+ * Row 1: Brand + Same-Day pill + Language toggle
  * Row 2: Full-width Delivery Address selector
  * Row 3: Instant Search Bar
  */
@@ -53,17 +51,6 @@ export default function AppHeader({
               <Globe className="h-3 w-3" aria-hidden="true" />
               <span>{lang === 'en' ? 'EN' : 'ಕನ್ನಡ'}</span>
             </button>
-
-            <a
-              href={buildWhatsAppUrl(getQuickOrderMessage())}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => trackEvent('whatsapp_click', { location: 'app_header' })}
-              aria-label="Chat on WhatsApp"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white text-[#1B7F3B] shadow-xs transition active:scale-95"
-            >
-              <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-            </a>
           </div>
         </div>
 

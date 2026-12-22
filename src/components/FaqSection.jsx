@@ -11,16 +11,16 @@ const faqs = [
     a: 'We deliver in three daily slots (Morning, Afternoon, and Evening). Orders placed before 7:30 PM are delivered the same day, usually within 60–90 minutes inside our local delivery areas.',
   },
   {
-    q: 'What if an item is damaged or I need a refund/replacement?',
-    a: 'If any fruit or vegetable does not meet your freshness expectations, just send us a photo on WhatsApp within 4 hours of delivery. We will replace it or refund/adjust the amount in your bill immediately.',
+    q: 'What if an item is damaged or I need a replacement?',
+    a: 'Fresh fruits and vegetables are non-returnable. If any item arrives damaged, bruised, or spoiled, tap "Report Issue / Replacement" inside Your Orders within 2 hours of delivery for a free replacement.',
   },
   {
-    q: 'Can I modify or cancel my order after sending it?',
-    a: 'Yes! Simply reply to our WhatsApp chat before your order is dispatched or packed, and we will gladly update or cancel it with zero cancellation charges.',
+    q: 'Can I modify or cancel my order after placing it?',
+    a: 'Yes! You can cancel a pending order directly from Your Orders before it is packed by our store, with zero cancellation charges.',
   },
   {
-    q: 'Do you take bulk or function orders?',
-    a: 'Yes, we supply fresh vegetables and fruits for family gatherings, pujas, apartments, and small events. Message us on WhatsApp at least 1 day in advance for special bulk rates.',
+    q: 'How does Store Pickup work?',
+    a: 'Select Store Pickup during checkout, choose your preferred pickup time slot, and use "Directions to Store" in your Account tab to navigate right to our counter.',
   },
 ];
 
@@ -35,7 +35,7 @@ export default function FaqSection() {
             Frequently Asked Questions
           </h2>
           <p className="mt-2 text-sm text-[#4B5563] sm:text-base">
-            Quick answers about WhatsApp ordering, delivery, and freshness guarantees.
+            Quick answers about delivery, store pickup, and freshness guarantees.
           </p>
         </div>
 

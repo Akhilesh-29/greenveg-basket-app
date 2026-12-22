@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import {
   Check,
   ChevronRight,
-  MessageCircle,
   RefreshCw,
   ShieldCheck,
   Sparkles,
@@ -11,8 +10,6 @@ import {
 } from 'lucide-react';
 import config from '../config';
 import { ORDER_STATUS_BADGE } from '../utils/orders';
-import { buildWhatsAppUrl } from '../utils/whatsapp';
-import { trackEvent } from '../utils/analytics';
 import CategoryIcon from './CategoryIcon';
 import ProductCard from './ProductCard';
 
@@ -354,16 +351,14 @@ export default function HomeTab({
                         <Tag className="h-2.5 w-2.5" aria-hidden="true" />
                         {offer.badge}
                       </span>
-                      <a
-                        href={buildWhatsAppUrl(`Hi! I'd like to claim: ${offer.title}`)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => trackEvent('whatsapp_click', { location: 'home_offer_card' })}
+                      <button
+                        type="button"
+                        onClick={() => onSelectCategory('All')}
                         className="inline-flex items-center gap-1 rounded-lg bg-white/20 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-xs active:scale-95"
                       >
-                        <MessageCircle className="h-3 w-3" aria-hidden="true" />
-                        <span>Claim</span>
-                      </a>
+                        <span>Shop Now</span>
+                        <ChevronRight className="h-3 w-3" aria-hidden="true" />
+                      </button>
                     </div>
                     <h2 className="mt-2 font-heading text-sm font-extrabold leading-snug">
                       {offer.title}

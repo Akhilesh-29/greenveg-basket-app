@@ -43,7 +43,7 @@ export default function OfflineBanner() {
           <WifiOff className="h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
           <p className="font-medium">
             You&apos;re offline. Showing saved catalog — connect to the internet for live prices
-            and WhatsApp ordering.
+            and placing orders.
           </p>
         </div>
         <button

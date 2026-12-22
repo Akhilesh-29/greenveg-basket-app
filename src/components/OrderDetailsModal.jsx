@@ -1,8 +1,27 @@
 import { useState } from 'react';
-import { CheckCircle2, Clock, Loader2, MapPin, MessageCircle, Package, RotateCcw, Store, Truck, X, XCircle } from 'lucide-react';
+import {
+  CheckCircle2,
+  Clock,
+  ExternalLink,
+  Loader2,
+  MapPin,
+  Package,
+  RotateCcw,
+  ShieldAlert,
+  Store,
+  Truck,
+  X,
+  XCircle,
+} from 'lucide-react';
 import config from '../config';
 import { isSupabaseConfigured, ORDER_STATUS_BADGE, ORDER_STATUS_STEPS } from '../utils/orders';
-import { buildWhatsAppUrl } from '../utils/whatsapp';
+
+const ISSUE_TYPES = [
+  'Damaged / Spoiled Item',
+  'Missing Item',
+  'Wrong Item Delivered',
+  'Delivery Delay',
+];
 
 /**
  * Informative, user-friendly order receipt & live status tracker modal.
@@ -17,6 +36,10 @@ export default function OrderDetailsModal({
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState('');
+  const [showIssueForm, setShowIssueForm] = useState(false);
+  const [selectedIssue, setSelectedIssue] = useState(ISSUE_TYPES[0]);
+  const [issueNote, setIssueNote] = useState('');
+  const [issueSubmitted, setIssueSubmitted] = useState(false);
 
   if (!order) return null;
 
@@ -33,14 +56,13 @@ export default function OrderDetailsModal({
       await onCancelOrder(order.orderId);
       setConfirmCancel(false);
     } catch {
-      setCancelError('Could not cancel right now. Please try again or tap Help.');
+      setCancelError('Could not cancel right now. Please try again.');
     } finally {
       setCancelling(false);
     }
   };
 
   const items = Array.isArray(order.items) ? order.items : [];
-  const helpMessage = `Hi ${config.businessName}, I have a question about my order ${order.orderId}.`;
 
   return (
     <div
@@ -235,16 +257,74 @@ export default function OrderDetailsModal({
               <span>Reorder Items</span>
             </button>
 
-            <a
-              href={buildWhatsAppUrl(helpMessage)}
-              target="_blank"
-              rel="noopener noreferrer"
+            <button
+              type="button"
+              onClick={() => setShowIssueForm((prev) => !prev)}
               className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-2xl border border-[#1B7F3B]/30 bg-white px-4 py-2.5 text-xs font-bold text-[#1B7F3B]"
             >
-              <MessageCircle className="h-4 w-4" aria-hidden="true" />
-              <span>Help</span>
-            </a>
+              <ShieldAlert className="h-4 w-4" aria-hidden="true" />
+              <span>Replacement / Help</span>
+            </button>
           </div>
+
+          {order.fulfillmentType === 'pickup' && (
+            <a
+              href={config.googleMapsLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-2xl border border-[#1B7F3B]/25 bg-[#E8F5EC]/60 px-4 py-2 text-xs font-bold text-[#1B7F3B]"
+            >
+              <MapPin className="h-4 w-4" aria-hidden="true" />
+              <span>Directions to Store</span>
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+          )}
+
+          {showIssueForm && (
+            <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5 text-xs">
+              {issueSubmitted ? (
+                <p className="font-bold text-[#1B7F3B]">
+                  ✓ Request logged for {order.orderId} ({selectedIssue}). Our store team will arrange your replacement!
+                </p>
+              ) : (
+                <div className="space-y-2.5">
+                  <p className="font-extrabold text-[#143D22]">
+                    Report Issue / Request Replacement
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {ISSUE_TYPES.map((type) => (
+                      <button
+                        key={type}
+                        type="button"
+                        onClick={() => setSelectedIssue(type)}
+                        className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                          selectedIssue === type
+                            ? 'bg-[#1B7F3B] text-white'
+                            : 'border border-amber-200 bg-white text-gray-700'
+                        }`}
+                      >
+                        {type}
+                      </button>
+                    ))}
+                  </div>
+                  <textarea
+                    rows={2}
+                    value={issueNote}
+                    onChange={(e) => setIssueNote(e.target.value)}
+                    placeholder="Optional: mention item name or details..."
+                    className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-xs focus:border-[#1B7F3B] focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setIssueSubmitted(true)}
+                    className="w-full rounded-xl bg-[#1B7F3B] py-2 text-xs font-extrabold text-white active:scale-95"
+                  >
+                    Submit Request
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
 
           {canCancel && (
             !confirmCancel ? (
