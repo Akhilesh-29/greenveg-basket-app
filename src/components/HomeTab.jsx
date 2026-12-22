@@ -488,23 +488,38 @@ export default function HomeTab({
               </button>
             </div>
 
-            <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5">
-              {browseCategories.map((category) => (
-                <button
-                  key={category}
-                  type="button"
-                  onClick={() => onSelectCategory(category)}
-                  className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-gray-100 bg-white p-3 text-center shadow-[0_2px_10px_rgba(0,0,0,0.03)] transition active:scale-95"
-                >
-                  <CategoryIcon
-                    category={category}
-                    imageUrl={sanityCategories?.find((c) => c.title === category)?.imageUrl}
-                  />
-                  <span className="line-clamp-2 text-[11px] leading-tight font-bold text-[#143D22]">
-                    {category}
-                  </span>
-                </button>
-              ))}
+            <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6">
+              {browseCategories.map((category) => {
+                const catImage = sanityCategories?.find((c) => c.title === category)?.imageUrl;
+                const isPng = catImage && catImage.toLowerCase().includes('.png');
+
+                return (
+                  <button
+                    key={category}
+                    type="button"
+                    onClick={() => onSelectCategory(category)}
+                    className="group flex flex-col items-center text-center transition active:scale-95"
+                  >
+                    <div className="flex h-22 w-full items-center justify-center overflow-hidden rounded-2xl border border-black/[0.04] bg-[#F3F6F3] shadow-[0_2px_8px_rgba(0,0,0,0.03)]">
+                      {catImage ? (
+                        <img
+                          src={catImage}
+                          alt={category}
+                          loading="lazy"
+                          className={`h-full w-full ${
+                            isPng ? 'object-contain p-1.5' : 'object-cover'
+                          }`}
+                        />
+                      ) : (
+                        <CategoryIcon category={category} size="md" />
+                      )}
+                    </div>
+                    <span className="mt-1.5 line-clamp-2 px-0.5 font-heading text-[11px] leading-tight font-bold text-[#143D22]">
+                      {category}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </section>
 
