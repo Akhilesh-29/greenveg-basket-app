@@ -379,7 +379,7 @@ export default function HomeTab({
             const festive = homeConfig?.festiveSection;
             const festiveItems = getFestiveProducts(products, festive);
             if (!festive?.enabled || festiveItems.length === 0) return null;
-            const fTheme = FESTIVAL_THEMES[festive.theme || 'christmas'] || FESTIVAL_THEMES.christmas;
+            const fTheme = THEME_STYLES[festive.theme || 'christmas'] || THEME_STYLES.christmas;
 
             return (
               <section
