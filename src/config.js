@@ -89,6 +89,24 @@ const config = {
     { id: 'dairy', title: 'Dairy & Daily Staples', category: 'Dairy and Staples', limit: 8 },
   ],
 
+  // Default Product Detail Page (PDP) Settings (overridden live via Sanity `pdpSettings` or per-product)
+  pdpDefaults: {
+    sellerName: 'GREENVEG BASKET Fresh Mart',
+    sellerAddress: 'Shop 12, Green Market Road, Near Lotus Circle, Indiranagar, Bengaluru - 560038',
+    fssaiLicense: '11224333000891',
+    defaultOrigin: 'India',
+    returnPolicy:
+      'Fresh fruits & vegetables are non-returnable. If an item arrives damaged, bruised, or spoiled, apply for a free replacement from Your Orders within 2 hours of delivery.',
+    returnPolicyShort: 'Non-returnable (Damage replacement available)',
+    nonFoodCategories: ['Home Essentials', 'Household', 'Cleaning', 'Personal Care'],
+    trustBadges: [
+      { icon: '🌱', label: 'Fresh Sourced' },
+      { icon: '✅', label: 'Quality Checked' },
+      { icon: '🛡️', label: 'Damage Replacement' },
+    ],
+    extraSections: [],
+  },
+
   // Social Links (set to '' to hide any link)
   socialLinks: {
     instagram: 'https://instagram.com/',

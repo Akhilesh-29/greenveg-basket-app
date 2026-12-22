@@ -47,6 +47,7 @@ export default function SearchOverlay({
   wishlistIds = [],
   onAdd,
   onUpdateQty,
+  onSelectProduct,
   onToggleWishlist,
   onSelectCategory,
   onClose,
@@ -319,7 +320,11 @@ export default function SearchOverlay({
                         }`}
                       >
                         {/* Left: Compact Thumbnail + Info */}
-                        <div className="flex min-w-0 flex-1 items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => onSelectProduct && onSelectProduct(product)}
+                          className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                        >
                           <img
                             src={product.image}
                             alt={product.name}
@@ -339,7 +344,7 @@ export default function SearchOverlay({
                               </span>
                             </div>
                           </div>
-                        </div>
+                        </button>
 
                         {/* Right: Wishlist + ADD / Stepper */}
                         <div className="flex shrink-0 items-center gap-1.5">

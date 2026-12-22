@@ -10,6 +10,7 @@ import LoginModal from './components/LoginModal';
 import OfflineBanner from './components/OfflineBanner';
 import OrderBasket from './components/OrderBasket';
 import OrderDetailsModal from './components/OrderDetailsModal';
+import ProductDetailModal from './components/ProductDetailModal';
 import SearchOverlay from './components/SearchOverlay';
 import offersData from './data/offers.json';
 import productsData from './data/products.json';
@@ -45,6 +46,7 @@ import {
   fetchSanityCategories,
   fetchSanityHomeConfig,
   fetchSanityOffers,
+  fetchSanityPdpSettings,
   fetchSanityProducts,
 } from './utils/sanity';
 
@@ -126,12 +128,15 @@ export default function App() {
   );
   const [offers, setOffers] = useState(initialCache.offers || offersData);
   const [homeConfig, setHomeConfig] = useState(initialCache.homeConfig || null);
+  const [pdpSettings, setPdpSettings] = useState(initialCache.pdpSettings || null);
+  const [selectedProduct, setSelectedProduct] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
   const [justRefreshed, setJustRefreshed] = useState(false);
 
   const navStateRef = useRef({
     addressModalOpen,
     selectedOrder,
+    selectedProduct,
     loginModalOpen,
     searchOpen,
     searchQuery,
@@ -140,6 +145,7 @@ export default function App() {
   navStateRef.current = {
     addressModalOpen,
     selectedOrder,
+    selectedProduct,
     loginModalOpen,
     searchOpen,
     searchQuery,
@@ -166,11 +172,12 @@ export default function App() {
     if (showFeedback) setRefreshing(true);
 
     try {
-      const [sanityItems, sanityCats, sanityOffers, sanityHomeCfg] = await Promise.all([
+      const [sanityItems, sanityCats, sanityOffers, sanityHomeCfg, sanityPdpCfg] = await Promise.all([
         fetchSanityProducts().catch(() => null),
         fetchSanityCategories().catch(() => null),
         fetchSanityOffers().catch(() => null),
         fetchSanityHomeConfig().catch(() => null),
+        fetchSanityPdpSettings().catch(() => null),
       ]);
 
       const currentCache = loadSanityCache();
@@ -192,8 +199,12 @@ export default function App() {
         setHomeConfig(sanityHomeCfg);
         updatedCache.homeConfig = sanityHomeCfg;
       }
+      if (sanityPdpCfg) {
+        setPdpSettings(sanityPdpCfg);
+        updatedCache.pdpSettings = sanityPdpCfg;
+      }
 
-      if (sanityItems || sanityCats || sanityOffers || sanityHomeCfg) {
+      if (sanityItems || sanityCats || sanityOffers || sanityHomeCfg || sanityPdpCfg) {
         saveSanityCache(updatedCache);
         if (showFeedback) {
           setJustRefreshed(true);
@@ -235,6 +246,10 @@ export default function App() {
         const current = navStateRef.current;
         if (current.loginModalOpen) {
           setLoginModalOpen(false);
+          return true;
+        }
+        if (current.selectedProduct) {
+          setSelectedProduct(null);
           return true;
         }
         if (current.searchOpen) {
@@ -682,6 +697,7 @@ export default function App() {
             searchQuery={searchQuery}
             onAdd={handleAddToBasket}
             onUpdateQty={handleUpdateQty}
+            onSelectProduct={setSelectedProduct}
             onSelectCategory={handleSelectCategoryFromHome}
             onRefreshCatalog={() => loadLiveCatalog(true)}
             refreshing={refreshing}
@@ -712,6 +728,7 @@ export default function App() {
             basket={basket}
             onAdd={handleAddToBasket}
             onUpdateQty={handleUpdateQty}
+            onSelectProduct={setSelectedProduct}
             wishlistIds={wishlistIds}
             onToggleWishlist={handleToggleWishlist}
             homeConfig={homeConfig}
@@ -798,6 +815,7 @@ export default function App() {
             basket={basket}
             onAddToBasket={handleAddToBasket}
             onUpdateQty={handleUpdateQty}
+            onSelectProduct={setSelectedProduct}
             onToggleWishlist={handleToggleWishlist}
             t={t}
           />
@@ -834,6 +852,7 @@ export default function App() {
           wishlistIds={wishlistIds}
           onAdd={handleAddToBasket}
           onUpdateQty={handleUpdateQty}
+          onSelectProduct={setSelectedProduct}
           onToggleWishlist={handleToggleWishlist}
           onSelectCategory={(cat) => {
             setActiveCategory(cat);
@@ -863,6 +882,21 @@ export default function App() {
           onReorder={handleReorder}
           onCancelOrder={handleCancelOrder}
           onClose={() => setSelectedOrder(null)}
+        />
+      )}
+
+      {selectedProduct && (
+        <ProductDetailModal
+          product={selectedProduct}
+          allProducts={products}
+          basket={basket}
+          wishlistIds={wishlistIds}
+          pdpSettings={pdpSettings}
+          onAdd={handleAddToBasket}
+          onUpdateQty={handleUpdateQty}
+          onToggleWishlist={handleToggleWishlist}
+          onSelectProduct={setSelectedProduct}
+          onClose={() => setSelectedProduct(null)}
         />
       )}
 

@@ -52,6 +52,7 @@ export default function AccountTab({
   basket = [],
   onAddToBasket,
   onUpdateQty,
+  onSelectProduct,
   onToggleWishlist,
   t,
 }) {
@@ -331,6 +332,7 @@ export default function AccountTab({
                     qty={getQty(product.id)}
                     onAdd={onAddToBasket}
                     onUpdateQty={onUpdateQty}
+                    onSelectProduct={onSelectProduct}
                     isWishlisted
                     onToggleWishlist={onToggleWishlist}
                     compact

@@ -9,6 +9,7 @@ export default function ProductCard({
   qty,
   onAdd,
   onUpdateQty,
+  onSelectProduct,
   isWishlisted = false,
   onToggleWishlist,
   compact = false,
@@ -32,7 +33,10 @@ export default function ProductCard({
             src={product.image}
             alt={`${product.name} (${product.unit})`}
             loading="lazy"
-            className={`w-full object-cover ${compact ? 'aspect-square' : 'aspect-[4/3]'}`}
+            onClick={() => onSelectProduct && onSelectProduct(product)}
+            className={`w-full object-cover ${onSelectProduct ? 'cursor-pointer' : ''} ${
+              compact ? 'aspect-square' : 'aspect-[4/3]'
+            }`}
           />
           {product.badge && !outOfStock && (
             <span className="absolute top-1.5 left-1.5 rounded-md bg-[#1B7F3B] px-1.5 py-0.5 text-[9px] font-extrabold tracking-wide text-white uppercase shadow-xs">
@@ -62,7 +66,10 @@ export default function ProductCard({
           )}
         </div>
 
-        <div className="mt-2 px-0.5">
+        <div
+          onClick={() => onSelectProduct && onSelectProduct(product)}
+          className={`mt-2 px-0.5 ${onSelectProduct ? 'cursor-pointer' : ''}`}
+        >
           <h3 className="line-clamp-2 font-heading text-xs leading-snug font-bold text-[#143D22] sm:text-sm">
             {product.name}
           </h3>

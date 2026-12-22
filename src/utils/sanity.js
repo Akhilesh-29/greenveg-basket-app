@@ -33,9 +33,23 @@ export async function fetchSanityProducts() {
     subcategory,
     unit,
     price,
+    mrp,
     "inStock": coalesce(inStock, true),
     badge,
-    "imageUrl": image.asset->url
+    subtitle,
+    description,
+    shelfLife,
+    storageTip,
+    countryOfOrigin,
+    isImported,
+    returnPolicy,
+    showNutrition,
+    nutrition,
+    variants,
+    sellerOverride,
+    extraSections,
+    "imageUrl": image.asset->url,
+    "galleryUrls": gallery[].asset->url
   }`;
 
   const results = await fetchSanityQuery(query);
@@ -43,19 +57,45 @@ export async function fetchSanityProducts() {
     return null;
   }
 
-  return results.map((item) => ({
-    id: item.id,
-    name: item.name,
-    category: item.category || 'Uncategorized',
-    subcategory: item.subcategory || null,
-    unit: item.unit,
-    price: Number(item.price) || 0,
-    inStock: Boolean(item.inStock),
-    badge: item.badge || null,
-    image: item.imageUrl
+  return results.map((item) => {
+    const mainImage = item.imageUrl
       ? `${item.imageUrl}?auto=format&w=640&h=440&fit=crop&q=80`
-      : DEFAULT_FALLBACK_IMAGE,
-  }));
+      : DEFAULT_FALLBACK_IMAGE;
+    const gallery = Array.isArray(item.galleryUrls) && item.galleryUrls.length > 0
+      ? [
+          mainImage,
+          ...item.galleryUrls
+            .filter(Boolean)
+            .map((u) => `${u}?auto=format&w=640&h=440&fit=crop&q=80`),
+        ]
+      : [mainImage];
+
+    return {
+      id: item.id,
+      name: item.name,
+      category: item.category || 'Uncategorized',
+      subcategory: item.subcategory || null,
+      unit: item.unit,
+      price: Number(item.price) || 0,
+      mrp: item.mrp ? Number(item.mrp) : null,
+      inStock: Boolean(item.inStock),
+      badge: item.badge || null,
+      subtitle: item.subtitle || null,
+      description: item.description || null,
+      shelfLife: item.shelfLife || null,
+      storageTip: item.storageTip || null,
+      countryOfOrigin: item.countryOfOrigin || null,
+      isImported: Boolean(item.isImported),
+      returnPolicy: item.returnPolicy || null,
+      showNutrition: typeof item.showNutrition === 'boolean' ? item.showNutrition : null,
+      nutrition: item.nutrition || null,
+      variants: Array.isArray(item.variants) ? item.variants : null,
+      sellerOverride: item.sellerOverride || null,
+      extraSections: Array.isArray(item.extraSections) ? item.extraSections : null,
+      image: mainImage,
+      gallery,
+    };
+  });
 }
 
 /**
@@ -105,6 +145,30 @@ export async function fetchSanityHomeConfig() {
     title,
     subtitle,
     shelves
+  }`;
+
+  const result = await fetchSanityQuery(query);
+  if (!result || typeof result !== 'object') {
+    return null;
+  }
+  return result;
+}
+
+/**
+ * Fetches optional global Product Detail Page (PDP) settings from Sanity CMS.
+ * Returns null if no `pdpSettings` document exists yet (defaults in config.js are used).
+ */
+export async function fetchSanityPdpSettings() {
+  const query = `*[_type == "pdpSettings"][0] {
+    sellerName,
+    sellerAddress,
+    fssaiLicense,
+    defaultOrigin,
+    returnPolicy,
+    returnPolicyShort,
+    nonFoodCategories,
+    trustBadges,
+    extraSections
   }`;
 
   const result = await fetchSanityQuery(query);

@@ -16,6 +16,7 @@ export default function CategoriesTab({
   basket,
   onAdd,
   onUpdateQty,
+  onSelectProduct,
   wishlistIds = [],
   onToggleWishlist,
   t,
@@ -138,6 +139,7 @@ export default function CategoriesTab({
                 qty={getQty(product.id)}
                 onAdd={onAdd}
                 onUpdateQty={onUpdateQty}
+                onSelectProduct={onSelectProduct}
                 isWishlisted={wishlistIds.includes(product.id)}
                 onToggleWishlist={onToggleWishlist}
                 compact

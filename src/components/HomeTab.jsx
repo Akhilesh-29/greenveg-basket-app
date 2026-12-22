@@ -77,6 +77,7 @@ export default function HomeTab({
   searchQuery,
   onAdd,
   onUpdateQty,
+  onSelectProduct,
   onSelectCategory,
   onRefreshCatalog,
   refreshing,
@@ -135,6 +136,7 @@ export default function HomeTab({
                 qty={getQty(product.id)}
                 onAdd={onAdd}
                 onUpdateQty={onUpdateQty}
+                onSelectProduct={onSelectProduct}
                 isWishlisted={wishlistIds.includes(product.id)}
                 onToggleWishlist={onToggleWishlist}
                 outOfStockLabel={t.products.outOfStock}
@@ -301,6 +303,7 @@ export default function HomeTab({
                 qty={getQty(product.id)}
                 onAdd={onAdd}
                 onUpdateQty={onUpdateQty}
+                onSelectProduct={onSelectProduct}
                 isWishlisted={wishlistIds.includes(product.id)}
                 onToggleWishlist={onToggleWishlist}
                 outOfStockLabel={t.products.outOfStock}
@@ -367,6 +370,7 @@ export default function HomeTab({
                       qty={getQty(product.id)}
                       onAdd={onAdd}
                       onUpdateQty={onUpdateQty}
+                      onSelectProduct={onSelectProduct}
                       isWishlisted={wishlistIds.includes(product.id)}
                       onToggleWishlist={onToggleWishlist}
                       compact
@@ -442,6 +446,7 @@ export default function HomeTab({
                         qty={getQty(product.id)}
                         onAdd={onAdd}
                         onUpdateQty={onUpdateQty}
+                        onSelectProduct={onSelectProduct}
                         isWishlisted={wishlistIds.includes(product.id)}
                         onToggleWishlist={onToggleWishlist}
                         compact
