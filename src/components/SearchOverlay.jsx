@@ -304,45 +304,36 @@ export default function SearchOverlay({
                   </div>
                 </div>
               ) : (
-                /* Horizontal Quick-Commerce Result Rows */
-                <div className="space-y-2.5">
+                /* Clean Flat List of Search Results (no boxed tiles) */
+                <div className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-100 bg-white">
                   {results.map((product) => {
                     const qty = getQty(product.id);
                     const outOfStock = !product.inStock;
                     const wishlisted = wishlistIds.includes(product.id);
 
                     return (
-                      <article
+                      <div
                         key={product.id}
-                        className={`flex items-center justify-between gap-3 rounded-2xl border bg-white p-2.5 shadow-[0_2px_10px_rgba(0,0,0,0.03)] ${
-                          outOfStock ? 'border-gray-200 opacity-65' : 'border-gray-100'
+                        className={`flex items-center justify-between gap-3 px-3 py-2.5 ${
+                          outOfStock ? 'opacity-60' : ''
                         }`}
                       >
-                        {/* Left: Image + Info */}
+                        {/* Left: Compact Thumbnail + Info */}
                         <div className="flex min-w-0 flex-1 items-center gap-3">
-                          <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-[#F6F8F6] ring-1 ring-black/[0.03]">
-                            <img
-                              src={product.image}
-                              alt={product.name}
-                              loading="lazy"
-                              className="h-full w-full object-cover"
-                            />
-                            {product.badge && !outOfStock && (
-                              <span className="absolute bottom-1 left-1 rounded bg-[#1B7F3B] px-1 py-0.2 text-[8px] font-extrabold text-white uppercase">
-                                {product.badge}
-                              </span>
-                            )}
-                          </div>
+                          <img
+                            src={product.image}
+                            alt={product.name}
+                            loading="lazy"
+                            className="h-12 w-12 shrink-0 rounded-xl bg-[#F6F8F6] object-cover"
+                          />
 
                           <div className="min-w-0 flex-1">
-                            <h3 className="line-clamp-2 font-heading text-xs leading-snug font-bold text-[#143D22] sm:text-sm">
+                            <p className="truncate font-heading text-xs font-bold text-[#143D22] sm:text-sm">
                               {product.name}
-                            </h3>
-                            <div className="mt-1 flex items-center gap-2">
-                              <span className="rounded-md bg-[#F4F6F4] px-1.5 py-0.5 text-[10px] font-semibold text-gray-600">
-                                {product.unit}
-                              </span>
-                              <span className="font-heading text-sm font-extrabold text-[#143D22]">
+                            </p>
+                            <div className="mt-0.5 flex items-center gap-2 text-[11px]">
+                              <span className="text-gray-500">{product.unit}</span>
+                              <span className="font-extrabold text-[#143D22]">
                                 {config.currencySymbol}
                                 {product.price}
                               </span>
@@ -351,13 +342,13 @@ export default function SearchOverlay({
                         </div>
 
                         {/* Right: Wishlist + ADD / Stepper */}
-                        <div className="flex shrink-0 items-center gap-2">
+                        <div className="flex shrink-0 items-center gap-1.5">
                           {onToggleWishlist && (
                             <button
                               type="button"
                               onClick={() => onToggleWishlist(product.id)}
                               aria-label={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
-                              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FAFAF7]"
+                              className="flex h-8 w-8 items-center justify-center rounded-full text-gray-400"
                             >
                               <Heart
                                 className={`h-4 w-4 ${
@@ -369,7 +360,7 @@ export default function SearchOverlay({
                           )}
 
                           {outOfStock ? (
-                            <span className="rounded-lg bg-gray-100 px-2.5 py-1.5 text-[10px] font-bold text-gray-400">
+                            <span className="rounded-lg bg-gray-100 px-2.5 py-1 text-[10px] font-bold text-gray-400">
                               {t?.app?.soldOut || 'Sold out'}
                             </span>
                           ) : qty === 0 ? (
@@ -379,21 +370,21 @@ export default function SearchOverlay({
                                 recordSearchTerm(trimmed);
                                 onAdd(product);
                               }}
-                              className="inline-flex min-h-[34px] items-center justify-center rounded-xl border border-[#1B7F3B] bg-[#E8F5EC] px-4 py-1.5 text-xs font-extrabold text-[#1B7F3B] transition active:scale-95"
+                              className="inline-flex min-h-[32px] items-center justify-center rounded-xl border border-[#1B7F3B] bg-[#E8F5EC] px-3.5 py-1 text-xs font-extrabold text-[#1B7F3B] transition active:scale-95"
                             >
                               {t?.app?.addBtn || 'ADD'}
                             </button>
                           ) : (
-                            <div className="inline-flex min-h-[34px] items-center rounded-xl bg-[#1B7F3B] text-white shadow-xs">
+                            <div className="inline-flex min-h-[32px] items-center rounded-xl bg-[#1B7F3B] text-white">
                               <button
                                 type="button"
                                 onClick={() => onUpdateQty(product.id, qty - 1)}
                                 aria-label={`Decrease ${product.name}`}
                                 className="flex h-8 w-7 items-center justify-center rounded-l-xl"
                               >
-                                <Minus className="h-3.5 w-3.5" />
+                                <Minus className="h-3 w-3" />
                               </button>
-                              <span className="min-w-[20px] text-center text-xs font-extrabold">
+                              <span className="min-w-[18px] text-center text-xs font-extrabold">
                                 {qty}
                               </span>
                               <button
@@ -402,12 +393,12 @@ export default function SearchOverlay({
                                 aria-label={`Increase ${product.name}`}
                                 className="flex h-8 w-7 items-center justify-center rounded-r-xl"
                               >
-                                <Plus className="h-3.5 w-3.5" />
+                                <Plus className="h-3 w-3" />
                               </button>
                             </div>
                           )}
                         </div>
-                      </article>
+                      </div>
                     );
                   })}
                 </div>
