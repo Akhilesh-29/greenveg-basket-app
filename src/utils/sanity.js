@@ -144,7 +144,18 @@ export async function fetchSanityHomeConfig() {
     badge,
     title,
     subtitle,
-    shelves
+    shelves,
+    festiveSection {
+      enabled,
+      theme,
+      badge,
+      title,
+      subtitle,
+      category,
+      badgeMatch,
+      limit,
+      "productIds": products[]._ref
+    }
   }`;
 
   const result = await fetchSanityQuery(query);

@@ -65,6 +65,30 @@ function getShelfProducts(products, shelf) {
     .slice(0, shelf.limit || 8);
 }
 
+function getFestiveProducts(products, festive) {
+  if (!festive || !festive.enabled) return [];
+  const limit = festive.limit || 8;
+
+  if (Array.isArray(festive.productIds) && festive.productIds.length > 0) {
+    const idSet = new Set(festive.productIds);
+    const picked = products.filter((item) => item.inStock && idSet.has(item.id));
+    if (picked.length > 0) return picked.slice(0, limit);
+  }
+
+  return products
+    .filter((item) => {
+      if (!item.inStock) return false;
+      if (festive.badgeMatch) {
+        return String(item.badge || '').toLowerCase().includes(festive.badgeMatch.toLowerCase());
+      }
+      if (festive.category) {
+        return String(item.category || '').toLowerCase() === festive.category.toLowerCase();
+      }
+      return Boolean(item.badge);
+    })
+    .slice(0, limit);
+}
+
 /**
  * Curated Zepto/Blinkit-style Home feed with live Festival Themes,
  * quick-filter chips, offers, Buy Again, categories, and configurable shelves.
@@ -349,6 +373,69 @@ export default function HomeTab({
               </div>
             </section>
           )}
+
+          {/* 4.5 Festive Spotlight Addition (e.g. Christmas / Diwali) */}
+          {(() => {
+            const festive = homeConfig?.festiveSection;
+            const festiveItems = getFestiveProducts(products, festive);
+            if (!festive?.enabled || festiveItems.length === 0) return null;
+            const fTheme = FESTIVAL_THEMES[festive.theme || 'christmas'] || FESTIVAL_THEMES.christmas;
+
+            return (
+              <section
+                aria-label={festive.title || 'Festive Specials'}
+                className="overflow-hidden rounded-3xl border border-black/5 bg-white shadow-[0_4px_18px_rgba(0,0,0,0.04)]"
+              >
+                <div className={`bg-gradient-to-r ${fTheme.gradient} px-4 py-3.5 text-white`}>
+                  <div className="flex items-center justify-between gap-2">
+                    {festive.badge && (
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase ${fTheme.badgeBg}`}
+                      >
+                        {festive.badge}
+                      </span>
+                    )}
+                    {festive.category && (
+                      <button
+                        type="button"
+                        onClick={() => onSelectCategory(festive.category)}
+                        className="ml-auto inline-flex items-center gap-0.5 rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-xs"
+                      >
+                        <span>{t.app.seeAll}</span>
+                        <ChevronRight className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                  <h2 className="mt-1.5 font-heading text-base font-extrabold leading-tight">
+                    {festive.title || 'Festive Specials'}
+                  </h2>
+                  {festive.subtitle && (
+                    <p className="mt-0.5 text-xs text-white/90">{festive.subtitle}</p>
+                  )}
+                </div>
+
+                <div className="flex gap-2.5 overflow-x-auto p-3 no-scrollbar">
+                  {festiveItems.map((product) => (
+                    <div key={product.id} className="w-36 shrink-0">
+                      <ProductCard
+                        product={product}
+                        qty={getQty(product.id)}
+                        onAdd={onAdd}
+                        onUpdateQty={onUpdateQty}
+                        onSelectProduct={onSelectProduct}
+                        isWishlisted={wishlistIds.includes(product.id)}
+                        onToggleWishlist={onToggleWishlist}
+                        compact
+                        outOfStockLabel={t.products.outOfStock}
+                        addLabel={t.app.addBtn}
+                        soldOutLabel={t.app.soldOut}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </section>
+            );
+          })()}
 
           {/* 5. Buy Again Shelf */}
           {buyAgainProducts.length > 0 && (
