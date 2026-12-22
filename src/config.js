@@ -70,6 +70,25 @@ const config = {
   todaysAvailabilityNote:
     "Today's availability: Fresh morning stock arrived at 6:30 AM. Leafy greens and seasonal fruits are limited — order early!",
 
+  // Default Home Hero & Festival Theme (can also be overridden live via Sanity `homeTheme`)
+  // Supported theme keys: 'default' | 'diwali' | 'sankranti' | 'ugadi' | 'christmas' | 'independence'
+  festivalTheme: {
+    key: 'default',
+    badge: '6 AM Farm Harvest',
+    title: 'Fresh Vegetables & Fruits Delivered Today',
+    subtitle: 'Free home delivery on orders ₹399+',
+  },
+
+  // Configurable Homepage Shelves (reorder, rename, or add shelves here)
+  homeShelves: [
+    { id: 'bestsellers', title: 'Bestsellers Near You', badgeOnly: true, limit: 8 },
+    { id: 'under50', title: 'Everyday Deals Under ₹50', maxPrice: 50, limit: 8 },
+    { id: 'greens', title: 'Leafy Greens & Herbs', category: 'Leafy Greens', limit: 8 },
+    { id: 'fruits', title: 'Fresh Fruits', category: 'Fruits', limit: 8 },
+    { id: 'vegetables', title: 'Farm Vegetables', category: 'Vegetables', limit: 8 },
+    { id: 'dairy', title: 'Dairy & Daily Staples', category: 'Dairy and Staples', limit: 8 },
+  ],
+
   // Social Links (set to '' to hide any link)
   socialLinks: {
     instagram: 'https://instagram.com/',

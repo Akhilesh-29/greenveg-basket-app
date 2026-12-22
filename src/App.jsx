@@ -42,6 +42,7 @@ import {
 } from './utils/profile';
 import {
   fetchSanityCategories,
+  fetchSanityHomeConfig,
   fetchSanityOffers,
   fetchSanityProducts,
 } from './utils/sanity';
@@ -122,6 +123,7 @@ export default function App() {
     initialCache.categories || null
   );
   const [offers, setOffers] = useState(initialCache.offers || offersData);
+  const [homeConfig, setHomeConfig] = useState(initialCache.homeConfig || null);
   const [refreshing, setRefreshing] = useState(false);
   const [justRefreshed, setJustRefreshed] = useState(false);
 
@@ -160,10 +162,11 @@ export default function App() {
     if (showFeedback) setRefreshing(true);
 
     try {
-      const [sanityItems, sanityCats, sanityOffers] = await Promise.all([
+      const [sanityItems, sanityCats, sanityOffers, sanityHomeCfg] = await Promise.all([
         fetchSanityProducts().catch(() => null),
         fetchSanityCategories().catch(() => null),
         fetchSanityOffers().catch(() => null),
+        fetchSanityHomeConfig().catch(() => null),
       ]);
 
       const currentCache = loadSanityCache();
@@ -181,8 +184,12 @@ export default function App() {
         setOffers(sanityOffers);
         updatedCache.offers = sanityOffers;
       }
+      if (sanityHomeCfg) {
+        setHomeConfig(sanityHomeCfg);
+        updatedCache.homeConfig = sanityHomeCfg;
+      }
 
-      if (sanityItems || sanityCats || sanityOffers) {
+      if (sanityItems || sanityCats || sanityOffers || sanityHomeCfg) {
         saveSanityCache(updatedCache);
         if (showFeedback) {
           setJustRefreshed(true);
@@ -680,6 +687,7 @@ export default function App() {
             buyAgainProducts={buyAgainProducts}
             wishlistIds={wishlistIds}
             onToggleWishlist={handleToggleWishlist}
+            homeConfig={homeConfig}
             t={t}
           />
         )}
@@ -697,6 +705,7 @@ export default function App() {
             onUpdateQty={handleUpdateQty}
             wishlistIds={wishlistIds}
             onToggleWishlist={handleToggleWishlist}
+            homeConfig={homeConfig}
             t={t}
           />
         )}

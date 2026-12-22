@@ -93,3 +93,23 @@ export async function fetchSanityOffers() {
   }
   return results;
 }
+
+/**
+ * Fetches optional live Festival Theme & Home Shelves config from Sanity CMS.
+ * Returns null if no `homeTheme` document exists yet (defaults in config.js are used).
+ */
+export async function fetchSanityHomeConfig() {
+  const query = `*[_type == "homeTheme"][0] {
+    key,
+    badge,
+    title,
+    subtitle,
+    shelves
+  }`;
+
+  const result = await fetchSanityQuery(query);
+  if (!result || typeof result !== 'object') {
+    return null;
+  }
+  return result;
+}
