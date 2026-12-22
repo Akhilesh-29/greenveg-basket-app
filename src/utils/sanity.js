@@ -104,14 +104,20 @@ export async function fetchSanityProducts() {
 export async function fetchSanityCategories() {
   const query = `*[_type == "category"] | order(order asc, title asc) {
     title,
-    subcategories
+    subcategories,
+    "imageUrl": image.asset->url
   }`;
 
   const results = await fetchSanityQuery(query);
   if (!Array.isArray(results) || results.length === 0) {
     return null;
   }
-  return results;
+  return results.map((cat) => ({
+    ...cat,
+    imageUrl: cat.imageUrl
+      ? `${cat.imageUrl}?auto=format&w=240&h=240&fit=crop&q=80`
+      : null,
+  }));
 }
 
 /**

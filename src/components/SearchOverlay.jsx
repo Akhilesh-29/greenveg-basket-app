@@ -43,6 +43,7 @@ function saveRecentSearches(list) {
 export default function SearchOverlay({
   products,
   categories,
+  sanityCategories,
   basket,
   wishlistIds = [],
   onAdd,
@@ -247,7 +248,11 @@ export default function SearchOverlay({
                       }}
                       className="flex items-center gap-2.5 rounded-2xl border border-gray-100 bg-white p-3 text-left shadow-xs transition active:scale-[0.98]"
                     >
-                      <CategoryIcon category={cat} size="sm" />
+                      <CategoryIcon
+                        category={cat}
+                        imageUrl={sanityCategories?.find((c) => c.title === cat)?.imageUrl}
+                        size="sm"
+                      />
                       <span className="line-clamp-2 text-xs font-bold text-[#143D22]">
                         {cat}
                       </span>

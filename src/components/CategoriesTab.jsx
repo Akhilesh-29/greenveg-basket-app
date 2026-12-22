@@ -78,7 +78,11 @@ export default function CategoriesTab({
                 {isActive && (
                   <span className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-[#1B7F3B]" />
                 )}
-                <CategoryIcon category={category} size="sm" />
+                <CategoryIcon
+                  category={category}
+                  imageUrl={sanityCategories?.find((c) => c.title === category)?.imageUrl}
+                  size="sm"
+                />
                 <span
                   className={`line-clamp-2 text-[10px] leading-tight sm:text-xs ${
                     isActive ? 'font-extrabold' : 'font-medium'

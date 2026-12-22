@@ -96,6 +96,7 @@ function getFestiveProducts(products, festive) {
 export default function HomeTab({
   products,
   categories,
+  sanityCategories,
   offers,
   basket,
   searchQuery,
@@ -495,7 +496,10 @@ export default function HomeTab({
                   onClick={() => onSelectCategory(category)}
                   className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-gray-100 bg-white p-3 text-center shadow-[0_2px_10px_rgba(0,0,0,0.03)] transition active:scale-95"
                 >
-                  <CategoryIcon category={category} />
+                  <CategoryIcon
+                    category={category}
+                    imageUrl={sanityCategories?.find((c) => c.title === category)?.imageUrl}
+                  />
                   <span className="line-clamp-2 text-[11px] leading-tight font-bold text-[#143D22]">
                     {category}
                   </span>

@@ -694,6 +694,7 @@ export default function App() {
           <HomeTab
             products={products}
             categories={categories}
+            sanityCategories={sanityCategories}
             offers={offers}
             basket={basket}
             searchQuery={searchQuery}
@@ -850,6 +851,7 @@ export default function App() {
         <SearchOverlay
           products={products}
           categories={categories}
+          sanityCategories={sanityCategories}
           basket={basket}
           wishlistIds={wishlistIds}
           onAdd={handleAddToBasket}
