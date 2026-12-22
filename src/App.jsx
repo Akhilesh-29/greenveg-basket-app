@@ -10,6 +10,7 @@ import LoginModal from './components/LoginModal';
 import OfflineBanner from './components/OfflineBanner';
 import OrderBasket from './components/OrderBasket';
 import OrderDetailsModal from './components/OrderDetailsModal';
+import SearchOverlay from './components/SearchOverlay';
 import offersData from './data/offers.json';
 import productsData from './data/products.json';
 import { translations } from './i18n/translations';
@@ -104,6 +105,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('home');
   const [activeCategory, setActiveCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
 
   const [profile, setProfile] = useState(() => loadProfile());
   const [orderHistory, setOrderHistory] = useState(() => loadOrderHistory());
@@ -131,6 +133,7 @@ export default function App() {
     addressModalOpen,
     selectedOrder,
     loginModalOpen,
+    searchOpen,
     searchQuery,
     activeTab,
   });
@@ -138,6 +141,7 @@ export default function App() {
     addressModalOpen,
     selectedOrder,
     loginModalOpen,
+    searchOpen,
     searchQuery,
     activeTab,
   };
@@ -231,6 +235,10 @@ export default function App() {
         const current = navStateRef.current;
         if (current.loginModalOpen) {
           setLoginModalOpen(false);
+          return true;
+        }
+        if (current.searchOpen) {
+          setSearchOpen(false);
           return true;
         }
         if (current.selectedOrder) {
@@ -649,6 +657,7 @@ export default function App() {
         setLang={setLang}
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
+        onSearchFocus={() => setSearchOpen(true)}
         showSearch={activeTab === 'home' || activeTab === 'categories'}
         activeAddress={activeAddress}
         onOpenAddress={() => {
@@ -799,17 +808,42 @@ export default function App() {
         <FloatingCartBar
           basketCount={basketCount}
           subtotal={subtotal}
-          onOpenBasket={() => handleChangeTab('basket')}
+          onOpenBasket={() => {
+            setSearchOpen(false);
+            handleChangeTab('basket');
+          }}
           t={t}
         />
       )}
 
       <BottomNav
         activeTab={activeTab}
-        onChangeTab={handleChangeTab}
+        onChangeTab={(tab) => {
+          setSearchOpen(false);
+          handleChangeTab(tab);
+        }}
         basketCount={basketCount}
         t={t}
       />
+
+      {searchOpen && (
+        <SearchOverlay
+          products={products}
+          categories={categories}
+          basket={basket}
+          wishlistIds={wishlistIds}
+          onAdd={handleAddToBasket}
+          onUpdateQty={handleUpdateQty}
+          onToggleWishlist={handleToggleWishlist}
+          onSelectCategory={(cat) => {
+            setActiveCategory(cat);
+            setActiveTab('categories');
+            window.scrollTo({ top: 0, behavior: 'instant' });
+          }}
+          onClose={() => setSearchOpen(false)}
+          t={t}
+        />
+      )}
 
       {addressModalOpen && (
         <AddressFormModal

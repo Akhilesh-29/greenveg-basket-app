@@ -10,7 +10,7 @@ export default function FloatingCartBar({ basketCount, subtotal, onOpenBasket, t
   const remaining = `${config.currencySymbol}${config.freeDeliveryThreshold - subtotal}`;
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[64px] z-40 px-3">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[64px] z-[45] px-3">
       <div className="mx-auto max-w-4xl">
         <button
           type="button"

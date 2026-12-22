@@ -1,4 +1,4 @@
-import { ChevronDown, Globe, MapPin, MessageCircle, Search, Sprout, X, Zap } from 'lucide-react';
+import { ChevronDown, Globe, MapPin, MessageCircle, Search, Sprout, Zap } from 'lucide-react';
 import config from '../config';
 import { formatAddressText } from '../utils/profile';
 import { buildWhatsAppUrl, getQuickOrderMessage } from '../utils/whatsapp';
@@ -78,37 +78,17 @@ export default function AppHeader({
           <ChevronDown className="h-3.5 w-3.5 shrink-0 text-white/80" aria-hidden="true" />
         </button>
 
-        {/* Row 3: Instant Search Bar */}
+        {/* Row 3: Instant Search Trigger */}
         {showSearch && (
-          <div className="relative mt-2.5">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-gray-400"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              enterKeyHint="search"
-              value={searchQuery}
-              onFocus={onSearchFocus}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') e.currentTarget.blur();
-              }}
-              placeholder={t.app.searchPlaceholder}
-              aria-label="Search products"
-              className="h-10 w-full rounded-xl bg-white py-2 pr-9 pl-10 text-sm font-medium text-gray-900 shadow-sm placeholder:text-gray-400 focus:ring-2 focus:ring-amber-300 focus:outline-none"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                aria-label="Clear search"
-                className="absolute top-1/2 right-2.5 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-gray-100 text-gray-500"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
+          <button
+            type="button"
+            onClick={onSearchFocus}
+            aria-label="Search products"
+            className="mt-2.5 flex h-10 w-full items-center gap-2.5 rounded-xl bg-white px-3.5 text-left text-sm font-medium text-gray-400 shadow-sm transition active:scale-[0.995]"
+          >
+            <Search className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
+            <span className="truncate">{t.app.searchPlaceholder}</span>
+          </button>
         )}
       </div>
     </header>
