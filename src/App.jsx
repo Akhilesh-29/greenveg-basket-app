@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import config from './config';
 import AccountTab from './components/AccountTab';
 import AddressFormModal from './components/AddressFormModal';
 import AppHeader from './components/AppHeader';
