@@ -6,6 +6,7 @@ import BottomNav from './components/BottomNav';
 import CategoriesTab from './components/CategoriesTab';
 import FloatingCartBar from './components/FloatingCartBar';
 import HomeTab from './components/HomeTab';
+import LaunchSplash from './components/LaunchSplash';
 import LoginModal from './components/LoginModal';
 import OfflineBanner from './components/OfflineBanner';
 import OrderBasket from './components/OrderBasket';
@@ -665,6 +666,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#FAFAF7] select-none">
+      <LaunchSplash />
       <OfflineBanner />
 
       <AppHeader
