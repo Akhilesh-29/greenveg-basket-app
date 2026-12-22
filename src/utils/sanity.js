@@ -29,6 +29,7 @@ export async function fetchSanityProducts() {
   const query = `*[_type == "product"] | order(name asc) {
     "id": _id,
     name,
+    sku,
     "category": coalesce(category->title, category),
     subcategory,
     unit,
@@ -73,6 +74,7 @@ export async function fetchSanityProducts() {
     return {
       id: item.id,
       name: item.name,
+      sku: item.sku || null,
       category: item.category || 'Uncategorized',
       subcategory: item.subcategory || null,
       unit: item.unit,
