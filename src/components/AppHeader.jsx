@@ -17,14 +17,26 @@ export default function AppHeader({
   onSearchFocus,
   activeAddress,
   onOpenAddress,
+  themeKey = 'default',
+  isHome = false,
   t,
 }) {
   const addressPreview = activeAddress
     ? `${activeAddress.label} · ${formatAddressText(activeAddress)}`
     : `${t.app.setAddress} (${config.address.city})`;
 
+  const palette = config.themePalettes?.[themeKey] || config.themePalettes?.default || {
+    top: '#1B7F3B',
+    mid: '#156930',
+  };
+
   return (
-    <header className="sticky top-0 z-40 bg-gradient-to-b from-[#1B7F3B] to-[#156930] px-4 pt-3 pb-3 text-white shadow-md">
+    <header
+      style={{
+        background: `linear-gradient(180deg, ${palette.top} 0%, ${palette.mid} 100%)`,
+      }}
+      className={`sticky top-0 z-40 px-4 pt-3 pb-3 text-white ${isHome ? '' : 'shadow-md'}`}
+    >
       <div className="mx-auto max-w-4xl">
         {/* Row 1: Brand + Actions */}
         <div className="flex items-center justify-between gap-2">

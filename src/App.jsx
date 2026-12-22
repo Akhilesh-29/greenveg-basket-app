@@ -677,6 +677,8 @@ export default function App() {
         onSearchFocus={() => setSearchOpen(true)}
         showSearch={activeTab === 'home' || activeTab === 'categories'}
         activeAddress={activeAddress}
+        themeKey={homeConfig?.key || config.festivalTheme?.key || 'default'}
+        isHome={activeTab === 'home'}
         onOpenAddress={() => {
           if (!session) {
             setLoginMandatory(false);

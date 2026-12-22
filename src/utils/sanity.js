@@ -150,6 +150,23 @@ export async function fetchSanityHomeConfig() {
     badge,
     title,
     subtitle,
+    showBento,
+    bentoCards[] {
+      pill,
+      title,
+      subtitle,
+      category,
+      emoji,
+      "imageUrl": image.asset->url
+    },
+    dealsSection {
+      enabled,
+      title,
+      tag,
+      maxPrice,
+      limit,
+      "productIds": products[]._ref
+    },
     shelves,
     festiveSection {
       enabled,
@@ -167,6 +184,14 @@ export async function fetchSanityHomeConfig() {
   const result = await fetchSanityQuery(query);
   if (!result || typeof result !== 'object') {
     return null;
+  }
+  if (Array.isArray(result.bentoCards)) {
+    result.bentoCards = result.bentoCards.map((card) => ({
+      ...card,
+      imageUrl: card.imageUrl
+        ? `${card.imageUrl}?auto=format&w=320&h=320&fit=crop&q=80`
+        : null,
+    }));
   }
   return result;
 }

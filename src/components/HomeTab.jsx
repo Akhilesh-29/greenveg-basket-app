@@ -2,8 +2,9 @@ import { useMemo, useState } from 'react';
 import {
   Check,
   ChevronRight,
+  Minus,
+  Plus,
   RefreshCw,
-  ShieldCheck,
   Sparkles,
   Tag,
   Truck,
@@ -137,6 +138,22 @@ export default function HomeTab({
     return products.filter((p) => p.category === activeChip);
   }, [activeChip, products]);
 
+  const dealsCfg = {
+    ...(config.dealsDefaults || {}),
+    ...(homeConfig?.dealsSection || {}),
+  };
+  const dealsProducts = useMemo(() => {
+    if (!dealsCfg.enabled) return [];
+    const limit = dealsCfg.limit || 8;
+    if (Array.isArray(dealsCfg.productIds) && dealsCfg.productIds.length > 0) {
+      const idSet = new Set(dealsCfg.productIds);
+      const picked = products.filter((p) => p.inStock && idSet.has(p.id));
+      if (picked.length > 0) return picked.slice(0, limit);
+    }
+    const maxP = dealsCfg.maxPrice ?? 60;
+    return products.filter((p) => p.inStock && p.price <= maxP).slice(0, limit);
+  }, [products, dealsCfg.enabled, dealsCfg.limit, dealsCfg.maxPrice, dealsCfg.productIds]);
+
   if (isSearching) {
     return (
       <div className="mx-auto max-w-4xl px-3 pt-3 pb-28">
@@ -176,11 +193,28 @@ export default function HomeTab({
     ...config.festivalTheme,
     ...(homeConfig || {}),
   };
-  const themeStyle = THEME_STYLES[theme.key] || THEME_STYLES.default;
+  const palette =
+    config.themePalettes?.[theme.key] ||
+    config.themePalettes?.default || {
+      top: '#1B7F3B',
+      mid: '#166A31',
+      bottom: '#0F4C22',
+      cardBg: 'rgba(13, 61, 28, 0.85)',
+      badgeBg: 'bg-amber-300 text-[#143D22]',
+      pillBg: 'bg-[#22C55E] text-[#0D3D1C]',
+      decor: null,
+    };
+
   const shelves =
     Array.isArray(homeConfig?.shelves) && homeConfig.shelves.length > 0
       ? homeConfig.shelves
       : config.homeShelves;
+
+  const bentoCards =
+    Array.isArray(homeConfig?.bentoCards) && homeConfig.bentoCards.length > 0
+      ? homeConfig.bentoCards.slice(0, 5)
+      : config.bentoDefaults || [];
+  const showBento = homeConfig?.showBento !== false && bentoCards.length > 0;
 
   const browseCategories = categories.filter((c) => c !== 'All');
   const activeBadge = activeOrder
@@ -188,122 +222,336 @@ export default function HomeTab({
       ORDER_STATUS_BADGE.pending
     : null;
 
+  const getCategoryImage = (catName) =>
+    sanityCategories?.find((c) => c.title === catName)?.imageUrl || null;
+
   return (
-    <div className="mx-auto max-w-4xl space-y-4 px-3 pt-3 pb-28">
-      {/* Live Active Order Banner */}
-      {activeOrder && activeBadge && (
-        <button
-          type="button"
-          onClick={() => onOpenActiveOrder?.(activeOrder)}
-          className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[#1B7F3B]/30 bg-white p-3.5 text-left shadow-xs transition active:scale-[0.99]"
-        >
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E8F5EC] text-[#1B7F3B]">
-              <Truck className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-xs font-extrabold text-[#143D22]">
-                  {activeOrder.orderId}
-                </span>
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${activeBadge.bg} ${activeBadge.text}`}
-                >
-                  {activeBadge.label}
-                </span>
-              </div>
-              <p className="mt-0.5 truncate text-[11px] text-gray-600">
-                {activeOrder.items.length} item(s) · {config.currencySymbol}
-                {activeOrder.estimatedTotal} · Tap to track &amp; view items
-              </p>
-            </div>
-          </div>
-          <ChevronRight className="h-4 w-4 shrink-0 text-[#1B7F3B]" aria-hidden="true" />
-        </button>
-      )}
-
-      {/* 1. Festival-Aware Hero Banner */}
-      <section
-        aria-label="Store Highlights"
-        className={`rounded-2xl bg-gradient-to-br ${themeStyle.gradient} p-4 text-white shadow-sm`}
+    <div className="mx-auto max-w-4xl pb-28">
+      {/* UNIFIED SEAMLESS HEADER-TO-HERO CANVAS */}
+      <div
+        style={{
+          background: `linear-gradient(180deg, ${palette.mid} 0%, ${palette.bottom} 100%)`,
+        }}
+        className="relative overflow-hidden rounded-b-[28px] px-3 pt-1 pb-5 text-white shadow-md"
       >
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <span
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide uppercase ${themeStyle.badgeBg}`}
-            >
-              <Sparkles className="h-3 w-3" aria-hidden="true" />
-              {theme.badge}
-            </span>
-            <h1 className="mt-2 font-heading text-base leading-snug font-extrabold sm:text-lg">
-              {theme.title}
-            </h1>
-            <p className="mt-1 text-xs text-white/90">{theme.subtitle}</p>
+        {/* Subtle Festive Snowflakes / Sparkles */}
+        {palette.decor === 'snow' && (
+          <div className="pointer-events-none absolute inset-0 opacity-20">
+            <span className="absolute top-3 left-6 text-xs">❄</span>
+            <span className="absolute top-10 right-10 text-sm">✦</span>
+            <span className="absolute top-24 left-1/3 text-[10px]">❄</span>
+            <span className="absolute right-6 bottom-8 text-xs">❄</span>
           </div>
+        )}
+        {palette.decor === 'sparkle' && (
+          <div className="pointer-events-none absolute inset-0 opacity-25">
+            <span className="absolute top-3 left-8 text-xs text-amber-200">✦</span>
+            <span className="absolute top-12 right-8 text-sm text-amber-200">✧</span>
+            <span className="absolute bottom-10 left-1/4 text-xs text-amber-200">✦</span>
+          </div>
+        )}
 
-          {onRefreshCatalog && (
-            <button
-              type="button"
-              onClick={onRefreshCatalog}
-              disabled={refreshing}
-              aria-label="Refresh stock and prices"
-              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-xs transition active:scale-95 disabled:opacity-60"
-            >
-              {justRefreshed ? (
-                <>
-                  <Check className="h-3 w-3" aria-hidden="true" />
-                  <span>{t.app.updated}</span>
-                </>
-              ) : (
-                <>
-                  <RefreshCw
-                    className={`h-3 w-3 ${refreshing ? 'animate-spin' : ''}`}
-                    aria-hidden="true"
-                  />
-                  <span>{t.app.refreshStock}</span>
-                </>
-              )}
-            </button>
-          )}
+        {/* Integrated Category Strip */}
+        <div className="relative z-10 flex items-center gap-4 overflow-x-auto px-1 pb-1 no-scrollbar">
+          {['All', ...browseCategories].map((cat) => {
+            const isAll = cat === 'All';
+            const active = isAll ? activeChip === 'all' : activeChip === cat;
+            const img = isAll ? null : getCategoryImage(cat);
+            return (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => {
+                  if (isAll) {
+                    setActiveChip('all');
+                  } else {
+                    onSelectCategory(cat);
+                  }
+                }}
+                className={`flex shrink-0 flex-col items-center border-b-2 pb-1.5 transition ${
+                  active ? 'border-white opacity-100' : 'border-transparent opacity-80'
+                }`}
+              >
+                <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-white/15">
+                  {img ? (
+                    <img src={img} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    <CategoryIcon category={cat} size="sm" />
+                  )}
+                </div>
+                <span className="mt-1 max-w-[68px] truncate text-[10px] font-bold text-white">
+                  {cat}
+                </span>
+              </button>
+            );
+          })}
         </div>
-      </section>
 
-      {/* 2. Trust Promise Strip */}
-      <div className="grid grid-cols-3 gap-2 text-center text-[10px] font-bold text-[#143D22]">
-        <div className="flex items-center justify-center gap-1 rounded-xl border border-gray-100 bg-white py-2 px-1 shadow-xs">
-          <Check className="h-3 w-3 text-[#1B7F3B]" aria-hidden="true" />
-          <span>6 AM Stock</span>
-        </div>
-        <div className="flex items-center justify-center gap-1 rounded-xl border border-gray-100 bg-white py-2 px-1 shadow-xs">
-          <ShieldCheck className="h-3 w-3 text-[#1B7F3B]" aria-hidden="true" />
-          <span>Pay on Delivery</span>
-        </div>
-        <div className="flex items-center justify-center gap-1 rounded-xl border border-gray-100 bg-white py-2 px-1 shadow-xs">
-          <Truck className="h-3 w-3 text-[#1B7F3B]" aria-hidden="true" />
-          <span>Same-Day</span>
-        </div>
+        {/* Hero Banner */}
+        <section
+          aria-label="Store Highlights"
+          className="relative z-10 mt-3 rounded-2xl border border-white/15 bg-black/15 p-3.5 backdrop-blur-xs"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <span
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide uppercase ${palette.badgeBg}`}
+              >
+                <Sparkles className="h-3 w-3" aria-hidden="true" />
+                {theme.badge}
+              </span>
+              <h1 className="mt-2 font-heading text-base leading-snug font-extrabold sm:text-lg">
+                {theme.title}
+              </h1>
+              <p className="mt-0.5 text-xs text-white/90">{theme.subtitle}</p>
+            </div>
+
+            {onRefreshCatalog && (
+              <button
+                type="button"
+                onClick={onRefreshCatalog}
+                disabled={refreshing}
+                aria-label="Refresh stock and prices"
+                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-xs transition active:scale-95 disabled:opacity-60"
+              >
+                {justRefreshed ? (
+                  <>
+                    <Check className="h-3 w-3" aria-hidden="true" />
+                    <span>{t.app.updated}</span>
+                  </>
+                ) : (
+                  <>
+                    <RefreshCw
+                      className={`h-3 w-3 ${refreshing ? 'animate-spin' : ''}`}
+                      aria-hidden="true"
+                    />
+                    <span>{t.app.refreshStock}</span>
+                  </>
+                )}
+              </button>
+            )}
+          </div>
+        </section>
+
+        {/* 5-Card Bento Showcase Grid */}
+        {showBento && (
+          <div className="relative z-10 mt-3 grid grid-cols-3 gap-2">
+            {bentoCards.map((card, idx) => {
+              const isTall = idx === 0;
+              const imgUrl = card.imageUrl || (card.category ? getCategoryImage(card.category) : null);
+              return (
+                <button
+                  key={`${card.title}-${idx}`}
+                  type="button"
+                  onClick={() => onSelectCategory(card.category || 'All')}
+                  style={{ backgroundColor: palette.cardBg }}
+                  className={`flex flex-col justify-between overflow-hidden rounded-2xl border border-white/10 p-2.5 text-center transition active:scale-95 ${
+                    isTall ? 'row-span-2 min-h-[180px]' : 'min-h-[86px]'
+                  }`}
+                >
+                  <div>
+                    {card.pill && (
+                      <span
+                        className={`inline-block rounded-md px-1.5 py-0.5 text-[9px] font-extrabold ${palette.pillBg}`}
+                      >
+                        {card.pill}
+                      </span>
+                    )}
+                    <div
+                      className={`mt-1 leading-tight font-extrabold text-white ${
+                        isTall ? 'text-xs' : 'text-[11px]'
+                      }`}
+                    >
+                      {card.title}
+                    </div>
+                  </div>
+
+                  <div className="my-1 flex items-center justify-center">
+                    {imgUrl ? (
+                      <img
+                        src={imgUrl}
+                        alt={card.title}
+                        loading="lazy"
+                        className={`rounded-xl object-contain ${
+                          isTall ? 'h-20 w-20' : 'h-10 w-10'
+                        }`}
+                      />
+                    ) : (
+                      <span className={isTall ? 'text-4xl' : 'text-2xl'}>
+                        {card.emoji || '🥬'}
+                      </span>
+                    )}
+                  </div>
+
+                  {card.subtitle && (
+                    <div className="text-[10px] font-semibold text-white/80">
+                      {card.subtitle}
+                    </div>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
-      {/* 3. Quick Filter Chips */}
-      <div className="flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
-        {QUICK_CHIPS.map((chip) => {
-          const selected = activeChip === chip.id;
-          return (
-            <button
-              key={chip.id}
-              type="button"
-              onClick={() => setActiveChip(chip.id)}
-              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-                selected
-                  ? 'bg-[#1B7F3B] text-white shadow-xs'
-                  : 'border border-gray-200 bg-white text-gray-700'
-              }`}
-            >
-              {chip.label}
-            </button>
-          );
-        })}
-      </div>
+      <div className="space-y-4 px-3 pt-4">
+        {/* Live Active Order Banner */}
+        {activeOrder && activeBadge && (
+          <button
+            type="button"
+            onClick={() => onOpenActiveOrder?.(activeOrder)}
+            className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[#1B7F3B]/30 bg-white p-3.5 text-left shadow-xs transition active:scale-[0.99]"
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E8F5EC] text-[#1B7F3B]">
+                <Truck className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs font-extrabold text-[#143D22]">
+                    {activeOrder.orderId}
+                  </span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${activeBadge.bg} ${activeBadge.text}`}
+                  >
+                    {activeBadge.label}
+                  </span>
+                </div>
+                <p className="mt-0.5 truncate text-[11px] text-gray-600">
+                  {activeOrder.items.length} item(s) · {config.currencySymbol}
+                  {activeOrder.estimatedTotal} · Tap to track &amp; view items
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="h-4 w-4 shrink-0 text-[#1B7F3B]" aria-hidden="true" />
+          </button>
+        )}
+
+        {/* Quick Filter Chips */}
+        <div className="flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+          {QUICK_CHIPS.map((chip) => {
+            const selected = activeChip === chip.id;
+            return (
+              <button
+                key={chip.id}
+                type="button"
+                onClick={() => setActiveChip(chip.id)}
+                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                  selected
+                    ? 'bg-[#1B7F3B] text-white shadow-xs'
+                    : 'border border-gray-200 bg-white text-gray-700'
+                }`}
+              >
+                {chip.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* BEST DEALS Shelf (Flagship Floating + & Green Price Pill) */}
+        {activeChip === 'all' && dealsProducts.length > 0 && (
+          <section aria-label={dealsCfg.title || 'BEST DEALS'}>
+            <div className="mb-2.5 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <h2 className="font-heading text-base font-black tracking-tight text-[#143D22]">
+                  {dealsCfg.title || 'BEST DEALS'}
+                </h2>
+                {dealsCfg.tag && (
+                  <span className="-rotate-2 rounded-md bg-[#1B7F3B] px-2 py-0.5 text-[10px] font-extrabold text-white">
+                    {dealsCfg.tag}
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveChip('under50')}
+                className="inline-flex items-center gap-0.5 text-xs font-bold text-[#1B7F3B]"
+              >
+                <span>{t.app.seeAll}</span>
+                <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="flex gap-2.5 overflow-x-auto pb-1 no-scrollbar">
+              {dealsProducts.map((product) => {
+                const qty = getQty(product.id);
+                return (
+                  <div
+                    key={product.id}
+                    className="flex w-32 shrink-0 flex-col justify-between rounded-2xl border border-gray-100 bg-white p-2 shadow-[0_2px_10px_rgba(0,0,0,0.03)]"
+                  >
+                    <div className="relative h-24 overflow-hidden rounded-xl bg-[#F5F7F5]">
+                      <img
+                        src={product.image}
+                        alt={product.name}
+                        loading="lazy"
+                        onClick={() => onSelectProduct && onSelectProduct(product)}
+                        className="h-full w-full cursor-pointer object-contain p-1.5 mix-blend-multiply"
+                      />
+                      {product.badge && (
+                        <span className="absolute top-1.5 left-1.5 rounded-md bg-white/95 px-1.5 py-0.5 text-[8px] font-extrabold text-[#143D22] shadow-xs">
+                          {product.badge}
+                        </span>
+                      )}
+                      {qty === 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => onAdd(product)}
+                          aria-label={`Add ${product.name}`}
+                          className="absolute right-1.5 bottom-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-[#1B7F3B] text-white shadow-md active:scale-90"
+                        >
+                          <Plus className="h-4 w-4" />
+                        </button>
+                      ) : (
+                        <div className="absolute right-1.5 bottom-1.5 flex items-center rounded-full bg-[#1B7F3B] px-1 text-[10px] font-bold text-white shadow-md">
+                          <button
+                            type="button"
+                            onClick={() => onUpdateQty(product.id, qty - 1)}
+                            className="px-1 py-1"
+                          >
+                            <Minus className="h-3 w-3" />
+                          </button>
+                          <span className="px-1">{qty}</span>
+                          <button
+                            type="button"
+                            onClick={() => onUpdateQty(product.id, qty + 1)}
+                            className="px-1 py-1"
+                          >
+                            <Plus className="h-3 w-3" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => onSelectProduct && onSelectProduct(product)}
+                      className="mt-2 text-left"
+                    >
+                      <div className="line-clamp-1 font-heading text-xs font-bold text-[#143D22]">
+                        {product.name}
+                      </div>
+                      <div className="text-[10px] text-gray-400">{product.unit}</div>
+                      <div className="mt-1 flex items-center gap-1.5">
+                        <span className="rounded-md bg-[#1B7F3B] px-2 py-0.5 text-[11px] font-extrabold text-white">
+                          {config.currencySymbol}
+                          {product.price}
+                        </span>
+                        {product.mrp && product.mrp > product.price && (
+                          <span className="text-[10px] text-gray-400 line-through">
+                            {config.currencySymbol}
+                            {product.mrp}
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
       {/* Filtered Grid View when a Quick Chip is active */}
       {activeChip !== 'all' ? (
@@ -563,6 +811,7 @@ export default function HomeTab({
           })}
         </>
       )}
+      </div>
     </div>
   );
 }

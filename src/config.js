@@ -79,6 +79,82 @@ const config = {
     subtitle: 'Free home delivery on orders ₹399+',
   },
 
+  // Theme palettes for unified flagship header + hero + Bento canvas
+  themePalettes: {
+    default: {
+      top: '#1B7F3B',
+      mid: '#166A31',
+      bottom: '#0F4C22',
+      cardBg: 'rgba(13, 61, 28, 0.85)',
+      badgeBg: 'bg-amber-300 text-[#143D22]',
+      pillBg: 'bg-[#22C55E] text-[#0D3D1C]',
+      decor: null,
+    },
+    christmas: {
+      top: '#8B0D1D',
+      mid: '#780B18',
+      bottom: '#560711',
+      cardBg: 'rgba(69, 6, 14, 0.90)',
+      badgeBg: 'bg-white text-[#8B0D1D]',
+      pillBg: 'bg-[#22C55E] text-[#0D3D1C]',
+      decor: 'snow',
+    },
+    diwali: {
+      top: '#7C2D12',
+      mid: '#9A3412',
+      bottom: '#5C1F0A',
+      cardBg: 'rgba(69, 26, 3, 0.88)',
+      badgeBg: 'bg-amber-300 text-[#451A03]',
+      pillBg: 'bg-amber-300 text-[#451A03]',
+      decor: 'sparkle',
+    },
+    sankranti: {
+      top: '#15803D',
+      mid: '#B45309',
+      bottom: '#7C2D12',
+      cardBg: 'rgba(20, 61, 34, 0.85)',
+      badgeBg: 'bg-white text-[#9A3412]',
+      pillBg: 'bg-amber-300 text-[#143D22]',
+      decor: 'sparkle',
+    },
+    ugadi: {
+      top: '#166534',
+      mid: '#15803D',
+      bottom: '#0F4C22',
+      cardBg: 'rgba(13, 61, 28, 0.85)',
+      badgeBg: 'bg-amber-300 text-[#143D22]',
+      pillBg: 'bg-amber-300 text-[#143D22]',
+      decor: 'sparkle',
+    },
+    independence: {
+      top: '#EA580C',
+      mid: '#1B7F3B',
+      bottom: '#1E3A8A',
+      cardBg: 'rgba(20, 61, 34, 0.85)',
+      badgeBg: 'bg-white text-[#143D22]',
+      pillBg: 'bg-amber-300 text-[#143D22]',
+      decor: 'sparkle',
+    },
+  },
+
+  // Default 5-card Bento Showcase on Home (overridden live via Sanity `homeTheme.bentoCards`)
+  bentoDefaults: [
+    { pill: 'Starting ₹18', title: 'Morning Harvest', subtitle: 'Farm Direct', category: 'Vegetables', emoji: '🍅' },
+    { pill: 'From ₹35', title: 'Fresh Fruits', category: 'Fruits', emoji: '🍎' },
+    { pill: '6 AM Pick', title: 'Leafy Greens', category: 'Leafy Greens & Herbs', emoji: '🌿' },
+    { pill: 'Daily Pure', title: 'Dairy & Paneer', category: 'Dairy and Staples', emoji: '🧀' },
+    { pill: 'Pooja Fresh', title: 'Fresh Flowers', category: 'Flowers', emoji: '🌸' },
+  ],
+
+  // Default BEST DEALS shelf on Home (overridden live via Sanity `homeTheme.dealsSection`)
+  dealsDefaults: {
+    enabled: true,
+    title: 'BEST DEALS',
+    tag: 'starts at ₹18',
+    maxPrice: 60,
+    limit: 8,
+  },
+
   // Configurable Homepage Shelves (reorder, rename, or add shelves here)
   homeShelves: [
     { id: 'bestsellers', title: 'Bestsellers Near You', badgeOnly: true, limit: 8 },
