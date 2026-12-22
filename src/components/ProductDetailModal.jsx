@@ -532,6 +532,12 @@ export default function ProductDetailModal({
                     {mergedConfig.returnPolicyShort}
                   </span>
                 </div>
+                {product.sku && (
+                  <div className="flex justify-between gap-3 px-3 py-2">
+                    <span className="shrink-0 text-gray-500">Item Code</span>
+                    <span className="font-mono font-semibold text-gray-600">{product.sku}</span>
+                  </div>
+                )}
               </div>
             </div>
           )}
