@@ -269,8 +269,8 @@ export default function ProductDetailModal({
       {/* Scrollable Body */}
       <div className="flex-1 overflow-y-auto pb-28">
         {/* Hero Image Stage */}
-        <div className="relative bg-[#F6F8F6] px-4 pt-3 pb-6">
-          <div className="mb-2 flex items-center justify-between">
+        <div className="relative bg-gradient-to-b from-[#F1F5F1] to-[#F7F9F7] px-4 pt-3 pb-8">
+          <div className="mb-1 flex items-center justify-between">
             <button
               type="button"
               onClick={onClose}
@@ -310,19 +310,19 @@ export default function ProductDetailModal({
             </div>
           </div>
 
-          <div className="relative mx-auto flex h-56 max-w-[280px] items-center justify-center overflow-hidden rounded-2xl">
+          <div className="relative mx-auto flex h-60 w-full max-w-[300px] items-center justify-center">
             <img
               src={gallery[slideIdx] || product.image}
               alt={product.name}
-              className="h-full w-full object-contain"
+              className="h-full w-full object-contain p-2 mix-blend-multiply"
             />
             {product.badge && product.inStock && (
-              <span className="absolute top-2 left-2 rounded-lg bg-[#1B7F3B] px-2 py-0.5 text-[10px] font-extrabold tracking-wide text-white uppercase shadow-xs">
+              <span className="absolute top-1 left-0 rounded-lg bg-[#1B7F3B] px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide text-white uppercase shadow-xs">
                 {product.badge}
               </span>
             )}
             {product.isImported && (
-              <span className="absolute top-2 right-2 rounded-lg bg-indigo-600 px-2 py-0.5 text-[10px] font-extrabold tracking-wide text-white uppercase shadow-xs">
+              <span className="absolute top-1 right-0 rounded-lg bg-indigo-600 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide text-white uppercase shadow-xs">
                 IMPORTED
               </span>
             )}
@@ -335,7 +335,7 @@ export default function ProductDetailModal({
           </div>
 
           {gallery.length > 1 && (
-            <div className="mt-3 flex items-center justify-center gap-1.5">
+            <div className="mt-2 flex items-center justify-center gap-1.5">
               {gallery.map((_, idx) => (
                 <button
                   key={idx}
@@ -352,7 +352,7 @@ export default function ProductDetailModal({
         </div>
 
         {/* Main Info Card */}
-        <div className="relative -mt-3 rounded-t-3xl border-b border-gray-100 bg-white px-4 pt-4 pb-4">
+        <div className="relative -mt-4 rounded-t-3xl border-b border-gray-100 bg-white px-4 pt-4 pb-4 shadow-[0_-4px_16px_rgba(0,0,0,0.03)]">
           <div className="mb-1.5 flex items-center justify-between gap-2">
             <span className="rounded-md bg-[#E8F5EC] px-2 py-0.5 text-[11px] font-semibold text-[#1B7F3B]">
               {product.category}
@@ -719,7 +719,7 @@ export default function ProductDetailModal({
                         src={item.image}
                         alt={item.name}
                         loading="lazy"
-                        className="h-20 w-full rounded-xl bg-white object-cover"
+                        className="h-20 w-full rounded-xl bg-[#F5F7F5] object-contain p-1.5 mix-blend-multiply"
                       />
                       <div className="mt-1.5 line-clamp-1 font-heading text-xs font-bold text-[#143D22]">
                         {item.name}

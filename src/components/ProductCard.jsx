@@ -21,25 +21,25 @@ export default function ProductCard({
 
   return (
     <article
-      className={`flex flex-col justify-between overflow-hidden rounded-2xl border bg-white p-2.5 transition ${
+      className={`flex flex-col justify-between overflow-hidden rounded-2xl border bg-white transition ${
         outOfStock
           ? 'border-gray-200/80 opacity-65'
-          : 'border-gray-100 shadow-[0_2px_10px_rgba(0,0,0,0.03)] active:scale-[0.985]'
+          : 'border-gray-100 shadow-[0_2px_12px_rgba(0,0,0,0.04)] active:scale-[0.985]'
       }`}
     >
       <div>
-        <div className="relative overflow-hidden rounded-xl bg-[#F6F8F6] ring-1 ring-black/[0.03]">
+        <div className="relative overflow-hidden bg-[#F5F7F5]">
           <img
             src={product.image}
             alt={`${product.name} (${product.unit})`}
             loading="lazy"
             onClick={() => onSelectProduct && onSelectProduct(product)}
-            className={`w-full object-cover ${onSelectProduct ? 'cursor-pointer' : ''} ${
-              compact ? 'aspect-square' : 'aspect-[4/3]'
-            }`}
+            className={`w-full object-contain mix-blend-multiply ${
+              onSelectProduct ? 'cursor-pointer' : ''
+            } ${compact ? 'aspect-square p-2.5' : 'aspect-[4/3] p-3'}`}
           />
           {product.badge && !outOfStock && (
-            <span className="absolute top-1.5 left-1.5 rounded-md bg-[#1B7F3B] px-1.5 py-0.5 text-[9px] font-extrabold tracking-wide text-white uppercase shadow-xs">
+            <span className="absolute top-2 left-2 rounded-md bg-[#1B7F3B] px-1.5 py-0.5 text-[9px] font-extrabold tracking-wide text-white uppercase shadow-xs">
               {product.badge}
             </span>
           )}
@@ -48,7 +48,7 @@ export default function ProductCard({
               type="button"
               onClick={() => onToggleWishlist(product.id)}
               aria-label={isWishlisted ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
-              className="absolute top-1.5 right-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 shadow-xs backdrop-blur-xs transition active:scale-90"
+              className="absolute top-2 right-2 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 shadow-xs backdrop-blur-xs transition active:scale-90"
             >
               <Heart
                 className={`h-3.5 w-3.5 ${
@@ -59,7 +59,7 @@ export default function ProductCard({
             </button>
           )}
           {outOfStock && (
-            <span className="absolute inset-x-1.5 bottom-1.5 inline-flex items-center justify-center gap-1 rounded-md bg-gray-900/85 px-1.5 py-0.5 text-[9px] font-bold text-white uppercase">
+            <span className="absolute inset-x-2 bottom-2 inline-flex items-center justify-center gap-1 rounded-md bg-gray-900/85 px-1.5 py-0.5 text-[9px] font-bold text-white uppercase">
               <AlertCircle className="h-2.5 w-2.5" aria-hidden="true" />
               {outOfStockLabel}
             </span>
@@ -68,22 +68,30 @@ export default function ProductCard({
 
         <div
           onClick={() => onSelectProduct && onSelectProduct(product)}
-          className={`mt-2 px-0.5 ${onSelectProduct ? 'cursor-pointer' : ''}`}
+          className={`px-2.5 pt-2 ${onSelectProduct ? 'cursor-pointer' : ''}`}
         >
-          <h3 className="line-clamp-2 font-heading text-xs leading-snug font-bold text-[#143D22] sm:text-sm">
-            {product.name}
-          </h3>
-          <span className="mt-1 inline-block rounded-md bg-[#F4F6F4] px-1.5 py-0.5 text-[10px] font-semibold text-gray-600">
+          <span className="inline-block rounded bg-[#F2F5F2] px-1.5 py-0.5 text-[10px] font-semibold text-gray-500">
             {product.unit}
           </span>
+          <h3 className="mt-1 line-clamp-2 font-heading text-[13px] leading-snug font-bold text-[#143D22]">
+            {product.name}
+          </h3>
         </div>
       </div>
 
-      <div className="mt-2.5 flex items-center justify-between gap-1.5 px-0.5 pt-1">
-        <span className="font-heading text-sm font-extrabold text-[#143D22] sm:text-base">
-          {config.currencySymbol}
-          {product.price}
-        </span>
+      <div className="mt-2 flex items-center justify-between gap-1.5 px-2.5 pb-2.5 pt-1">
+        <div className="flex items-baseline gap-1">
+          <span className="font-heading text-sm font-extrabold text-[#143D22] sm:text-base">
+            {config.currencySymbol}
+            {product.price}
+          </span>
+          {product.mrp && product.mrp > product.price && (
+            <span className="text-[10px] text-gray-400 line-through">
+              {config.currencySymbol}
+              {product.mrp}
+            </span>
+          )}
+        </div>
 
         {outOfStock ? (
           <span className="rounded-lg bg-gray-100 px-2 py-1 text-[10px] font-semibold text-gray-400">

@@ -325,12 +325,14 @@ export default function SearchOverlay({
                           onClick={() => onSelectProduct && onSelectProduct(product)}
                           className="flex min-w-0 flex-1 items-center gap-3 text-left"
                         >
-                          <img
-                            src={product.image}
-                            alt={product.name}
-                            loading="lazy"
-                            className="h-12 w-12 shrink-0 rounded-xl bg-[#F6F8F6] object-cover"
-                          />
+                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#F5F7F5] p-1">
+                            <img
+                              src={product.image}
+                              alt={product.name}
+                              loading="lazy"
+                              className="h-full w-full object-contain mix-blend-multiply"
+                            />
+                          </div>
 
                           <div className="min-w-0 flex-1">
                             <p className="truncate font-heading text-xs font-bold text-[#143D22] sm:text-sm">
