@@ -80,7 +80,6 @@ export default function SearchOverlay({
     return products.filter(
       (item) =>
         item.name.toLowerCase().includes(lower) ||
-        (item.sku || '').toLowerCase().includes(lower) ||
         (item.category || '').toLowerCase().includes(lower) ||
         (item.subcategory || '').toLowerCase().includes(lower)
     );
