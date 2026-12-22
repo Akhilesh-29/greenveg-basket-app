@@ -162,6 +162,7 @@ export default function ProductDetailModal({
         ? {
             ...product,
             id: activeProductId,
+            sku: activeVariant?.sku || product.sku || null,
             unit: activeUnit,
             price: activePrice,
             name:

@@ -53,6 +53,7 @@ export async function createInAppOrder(order) {
     notes: order.notes || '',
     items: order.items.map((item) => ({
       id: item.id,
+      sku: item.sku || null,
       name: item.name,
       unit: item.unit,
       price: item.price,
