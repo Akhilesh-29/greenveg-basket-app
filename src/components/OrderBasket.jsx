@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   CheckCircle2,
   Clock,
+  CreditCard,
   ExternalLink,
   Info,
   Loader2,
@@ -15,6 +16,7 @@ import {
   Store,
   Trash2,
   Truck,
+  Wallet,
 } from 'lucide-react';
 import config from '../config';
 import {
@@ -23,6 +25,7 @@ import {
   ORDER_STATUS_STEPS,
   subscribeToOrders,
 } from '../utils/orders';
+import { isOnlinePaymentConfigured, startRazorpayCheckout } from '../utils/payments';
 import { formatAddressText } from '../utils/profile';
 import { trackEvent } from '../utils/analytics';
 import { generateOrderId } from '../utils/whatsapp';
@@ -77,7 +80,9 @@ export default function OrderBasket({
   const [placingOrder, setPlacingOrder] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [liveStatus, setLiveStatus] = useState('pending');
+  const [paymentMethod, setPaymentMethod] = useState('cod');
   const supabaseEnabled = isSupabaseConfigured();
+  const onlinePayReady = isOnlinePaymentConfigured();
 
   useEffect(() => {
     if (!orderSubmitted || !supabaseEnabled) return undefined;
@@ -185,7 +190,18 @@ export default function OrderBasket({
     };
 
     try {
-      await createInAppOrder(orderPayload);
+      let finalPaymentStatus = 'pending';
+      if (paymentMethod === 'online') {
+        await startRazorpayCheckout(orderPayload);
+        finalPaymentStatus = 'paid';
+      } else {
+        await createInAppOrder({
+          ...orderPayload,
+          paymentMethod: 'cod',
+          paymentStatus: 'pending',
+        });
+      }
+
       setLiveStatus('pending');
       setSubmittedSummary({
         orderId,
@@ -193,9 +209,16 @@ export default function OrderBasket({
         fulfillmentType,
         preferredSlot,
         estimatedTotal,
+        paymentMethod,
+        paymentStatus: finalPaymentStatus,
       });
       setOrderSubmitted(true);
-      onOrderComplete?.({ ...orderPayload, status: 'pending' });
+      onOrderComplete?.({
+        ...orderPayload,
+        status: 'pending',
+        paymentMethod,
+        paymentStatus: finalPaymentStatus,
+      });
       onClear();
       window.scrollTo({ top: 0, behavior: 'smooth' });
       trackEvent('in_app_order_placed', {
@@ -203,9 +226,12 @@ export default function OrderBasket({
         item_count: basket.length,
         estimated_total: estimatedTotal,
         fulfillment_type: fulfillmentType,
+        payment_method: paymentMethod,
       });
-    } catch {
-      setSubmitError('Could not place order right now. Please check your internet connection and try again.');
+    } catch (err) {
+      setSubmitError(
+        err?.message || 'Could not place order right now. Please check your internet connection and try again.'
+      );
     } finally {
       setPlacingOrder(false);
     }
@@ -706,7 +732,58 @@ export default function OrderBasket({
 
       {/* 4. Bill Details & Place Order Card */}
       <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
-        <div className="flex items-center gap-1.5 border-b border-gray-100 pb-2">
+        {/* Payment Method Selector */}
+        <div className="mb-3 space-y-2">
+          <span className="block text-[11px] font-bold text-gray-600 uppercase">
+            Payment Method
+          </span>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => setPaymentMethod('cod')}
+              className={`flex items-center justify-between rounded-xl border p-2.5 text-left transition ${
+                paymentMethod === 'cod'
+                  ? 'border-[#1B7F3B] bg-[#E8F5EC]/60 ring-1 ring-[#1B7F3B]'
+                  : 'border-gray-200 bg-[#FAFAF7]'
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <Wallet className="h-4 w-4 text-[#1B7F3B]" aria-hidden="true" />
+                <div>
+                  <div className="text-xs font-extrabold text-[#143D22]">
+                    Pay on Delivery / Pickup
+                  </div>
+                  <div className="text-[10px] text-gray-500">Cash or UPI at doorstep</div>
+                </div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setPaymentMethod('online')}
+              className={`flex items-center justify-between rounded-xl border p-2.5 text-left transition ${
+                paymentMethod === 'online'
+                  ? 'border-[#1B7F3B] bg-[#E8F5EC]/60 ring-1 ring-[#1B7F3B]'
+                  : 'border-gray-200 bg-[#FAFAF7]'
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <CreditCard className="h-4 w-4 text-[#1B7F3B]" aria-hidden="true" />
+                <div>
+                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#143D22]">
+                    <span>Pay Online Now</span>
+                    <span className="rounded bg-[#1B7F3B] px-1.5 py-0.5 text-[9px] font-bold text-white">
+                      {onlinePayReady ? 'Instant UPI' : 'Setup Key'}
+                    </span>
+                  </div>
+                  <div className="text-[10px] text-gray-500">GPay, PhonePe, Cards</div>
+                </div>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5 border-t border-b border-gray-100 py-2">
           <Receipt className="h-4 w-4 text-[#1B7F3B]" aria-hidden="true" />
           <h3 className="font-heading text-sm font-extrabold text-[#143D22]">Bill Details</h3>
         </div>
@@ -726,7 +803,11 @@ export default function OrderBasket({
             </span>
           </div>
           <div className="flex justify-between border-t border-gray-100 pt-2 font-heading text-sm font-extrabold text-[#143D22]">
-            <span>To Pay (Cash / UPI on Delivery)</span>
+            <span>
+              {paymentMethod === 'online'
+                ? 'Total Payable Online'
+                : 'To Pay (Cash / UPI on Delivery)'}
+            </span>
             <span>
               {config.currencySymbol}
               {estimatedTotal}
@@ -749,13 +830,15 @@ export default function OrderBasket({
           {placingOrder ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              <span>Placing Order...</span>
+              <span>
+                {paymentMethod === 'online' ? 'Opening Secure Payment...' : 'Placing Order...'}
+              </span>
             </>
           ) : (
             <>
               <Sparkles className="h-4 w-4" aria-hidden="true" />
               <span>
-                Place Order · {config.currencySymbol}
+                {paymentMethod === 'online' ? 'Pay Now' : 'Place Order'} · {config.currencySymbol}
                 {estimatedTotal}
               </span>
             </>

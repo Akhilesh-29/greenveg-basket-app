@@ -14,7 +14,12 @@ import {
   XCircle,
 } from 'lucide-react';
 import config from '../config';
-import { isSupabaseConfigured, ORDER_STATUS_BADGE, ORDER_STATUS_STEPS } from '../utils/orders';
+import {
+  isSupabaseConfigured,
+  ORDER_STATUS_BADGE,
+  ORDER_STATUS_STEPS,
+  PAYMENT_STATUS_BADGE,
+} from '../utils/orders';
 import { createSupportTicket } from '../utils/support';
 
 const ISSUE_TYPES = [
@@ -87,6 +92,18 @@ export default function OrderDetailsModal({
               >
                 {badge.label}
               </span>
+              {(() => {
+                const pBadge =
+                  PAYMENT_STATUS_BADGE[order.paymentStatus || 'pending'] ||
+                  PAYMENT_STATUS_BADGE.pending;
+                return (
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${pBadge.bg} ${pBadge.text}`}
+                  >
+                    {pBadge.label}
+                  </span>
+                );
+              })()}
             </div>
             <p className="mt-0.5 text-xs text-gray-500">
               {new Date(order.createdAt).toLocaleString('en-IN', {

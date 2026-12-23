@@ -192,6 +192,12 @@ const config = {
   // Google Analytics Measurement ID (e.g. 'G-XXXXXXXXXX'). Leave empty to disable.
   googleAnalyticsId: 'G-8VTCRKB7ZP',
 
+  // Razorpay Publishable Key ID (Test: 'rzp_test_...' | Live: 'rzp_live_...')
+  // NEVER put your Razorpay Key Secret here — keep it only in Supabase Edge Function Secrets!
+  razorpay: {
+    keyId: '',
+  },
+
   // Sanity CMS (used for live products, prices, stock, images & Today's Offers)
   sanity: {
     projectId: 'd82anw31',

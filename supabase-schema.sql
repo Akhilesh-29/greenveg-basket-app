@@ -159,3 +159,33 @@ drop policy if exists "Customers can read own support tickets" on public.support
 create policy "Customers can read own support tickets"
   on public.support_tickets for select
   using (auth.uid() = customer_id or customer_id is null);
+
+-- 6. Flagship Payment Tracking (Razorpay Test & Live Mode)
+alter table public.orders
+  add column if not exists payment_method text not null default 'cod',
+  add column if not exists payment_status text not null default 'pending',
+  add column if not exists gateway_order_id text default '',
+  add column if not exists gateway_payment_id text default '',
+  add column if not exists paid_at timestamptz;
+
+create table if not exists public.payment_transactions (
+  id uuid primary key default gen_random_uuid(),
+  order_id text not null,
+  customer_id uuid references auth.users(id) on delete set null,
+  gateway text not null default 'razorpay',
+  gateway_order_id text not null default '',
+  gateway_payment_id text default '',
+  amount numeric not null,
+  currency text not null default 'INR',
+  status text not null default 'created',
+  method text default '',
+  raw_event jsonb default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+
+alter table public.payment_transactions enable row level security;
+
+drop policy if exists "Customers can read own payment transactions" on public.payment_transactions;
+create policy "Customers can read own payment transactions"
+  on public.payment_transactions for select
+  using (auth.uid() = customer_id);

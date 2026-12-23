@@ -32,6 +32,13 @@ export const ORDER_STATUS_BADGE = {
   cancelled: { label: 'Cancelled', bg: 'bg-red-100', text: 'text-red-700' },
 };
 
+export const PAYMENT_STATUS_BADGE = {
+  paid: { label: 'Paid Online ✓', bg: 'bg-[#E8F5EC]', text: 'text-[#1B7F3B]' },
+  pending: { label: 'Pay on Delivery / Pickup', bg: 'bg-amber-100', text: 'text-amber-800' },
+  failed: { label: 'Payment Failed', bg: 'bg-red-100', text: 'text-red-700' },
+  refunded: { label: 'Refunded', bg: 'bg-gray-100', text: 'text-gray-700' },
+};
+
 /**
  * Inserts a new order into Supabase and returns the created row.
  */
@@ -63,6 +70,8 @@ export async function createInAppOrder(order) {
     delivery_fee: order.deliveryFee,
     estimated_total: order.estimatedTotal,
     status: 'pending',
+    payment_method: order.paymentMethod || 'cod',
+    payment_status: order.paymentStatus || 'pending',
   };
 
   const { data, error } = await client
