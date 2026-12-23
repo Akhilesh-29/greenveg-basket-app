@@ -11,8 +11,8 @@ import { formatAddressText } from '../utils/profile';
 export default function AppHeader({
   lang,
   setLang,
-  searchQuery,
-  setSearchQuery,
+  searchQuery: _searchQuery,
+  setSearchQuery: _setSearchQuery,
   showSearch = true,
   onSearchFocus,
   activeAddress,

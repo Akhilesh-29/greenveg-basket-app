@@ -95,18 +95,29 @@ export default function OrderBasket({
     });
   }, [orderSubmitted, supabaseEnabled, orderId]);
 
-  useEffect(() => {
+  const [prevProfileSync, setPrevProfileSync] = useState({
+    name: profile?.name,
+    phone: profile?.phone,
+  });
+  const [prevActiveAddress, setPrevActiveAddress] = useState(activeAddress);
+
+  if (
+    profile?.name !== prevProfileSync.name ||
+    profile?.phone !== prevProfileSync.phone
+  ) {
+    setPrevProfileSync({ name: profile?.name, phone: profile?.phone });
     if (profile?.name && !customerName) setCustomerName(profile.name);
     if (profile?.phone && !customerPhone) setCustomerPhone(profile.phone);
-  }, [profile?.name, profile?.phone]);
+  }
 
-  useEffect(() => {
+  if (activeAddress !== prevActiveAddress) {
+    setPrevActiveAddress(activeAddress);
     if (activeAddress) {
       setCustomerAddress(formatAddressText(activeAddress));
       setMapPin(activeAddress.mapPin || '');
       setErrors((prev) => ({ ...prev, address: undefined }));
     }
-  }, [activeAddress]);
+  }
 
   const slotOptions =
     fulfillmentType === 'delivery' ? config.timings.deliverySlots : PICKUP_SLOTS;

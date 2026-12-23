@@ -11,6 +11,7 @@ export default function DraggableMapPicker({ lat, lng, onChange }) {
   const mapRef = useRef(null);
   const onChangeRef = useRef(onChange);
   const programmaticMoveRef = useRef(false);
+  const initialCoordsRef = useRef({ lat, lng });
 
   useEffect(() => {
     onChangeRef.current = onChange;
@@ -19,8 +20,8 @@ export default function DraggableMapPicker({ lat, lng, onChange }) {
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return undefined;
 
-    const numLat = Number(lat);
-    const numLng = Number(lng);
+    const numLat = Number(initialCoordsRef.current.lat);
+    const numLng = Number(initialCoordsRef.current.lng);
     const map = L.map(containerRef.current, {
       center: [numLat, numLng],
       zoom: 18,

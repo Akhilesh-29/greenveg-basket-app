@@ -149,16 +149,18 @@ export default function App() {
     searchQuery,
     activeTab,
   });
-  navStateRef.current = {
-    addressModalOpen,
-    selectedOrder,
-    selectedProduct,
-    accountSubView,
-    loginModalOpen,
-    searchOpen,
-    searchQuery,
-    activeTab,
-  };
+  useEffect(() => {
+    navStateRef.current = {
+      addressModalOpen,
+      selectedOrder,
+      selectedProduct,
+      accountSubView,
+      loginModalOpen,
+      searchOpen,
+      searchQuery,
+      activeTab,
+    };
+  });
 
   useEffect(() => {
     try {
@@ -224,12 +226,15 @@ export default function App() {
     }
   }, []);
 
+  const userId = session?.user?.id;
+  const userPhone = profile?.phone;
+
   const syncCloudOrders = useCallback(() => {
     if (!isSupabaseConfigured()) return;
-    if (!session?.user?.id && !profile?.phone) return;
+    if (!userId && !userPhone) return;
     fetchCustomerOrders({
-      customerId: session?.user?.id,
-      phone: profile?.phone,
+      customerId: userId,
+      phone: userPhone,
       limit: 30,
     })
       .then((cloudOrders) => {
@@ -244,7 +249,7 @@ export default function App() {
         }
       })
       .catch(() => {});
-  }, [session?.user?.id, profile?.phone]);
+  }, [userId, userPhone]);
 
   useEffect(() => {
     syncCloudOrders();
@@ -336,7 +341,7 @@ export default function App() {
       },
     });
 
-    loadLiveCatalog(false);
+    queueMicrotask(() => loadLiveCatalog(false));
     const handleOnline = () => loadLiveCatalog(false);
     window.addEventListener('online', handleOnline);
 
