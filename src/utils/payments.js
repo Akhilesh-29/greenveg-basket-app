@@ -29,6 +29,19 @@ function loadRazorpayScript() {
   });
 }
 
+async function extractFunctionError(data, error, fallback) {
+  if (data?.error) return data.error;
+  if (error?.context && typeof error.context.json === 'function') {
+    try {
+      const errBody = await error.context.json();
+      if (errBody?.error) return errBody.error;
+    } catch {
+      // Ignore parse failure
+    }
+  }
+  return error?.message || fallback;
+}
+
 async function verifyRazorpayPayment(client, orderId, rzpResponse) {
   const { data: verifyData, error: verifyErr } = await client.functions.invoke('verify-payment', {
     body: {
@@ -41,7 +54,11 @@ async function verifyRazorpayPayment(client, orderId, rzpResponse) {
 
   if (verifyErr || !verifyData?.verified) {
     throw new Error(
-      verifyData?.error || 'Payment verification pending. Check Your Orders in a moment.'
+      await extractFunctionError(
+        verifyData,
+        verifyErr,
+        'Payment verification pending. Check Your Orders in a moment.'
+      )
     );
   }
 }
@@ -65,9 +82,11 @@ export async function startRazorpayCheckout(orderPayload) {
 
   if (createErr || !orderData?.razorpayOrderId) {
     throw new Error(
-      orderData?.error ||
-        createErr?.message ||
+      await extractFunctionError(
+        orderData,
+        createErr,
         'Could not initialize online payment. Please use Pay on Delivery.'
+      )
     );
   }
 
