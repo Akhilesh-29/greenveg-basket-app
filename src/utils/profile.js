@@ -133,6 +133,23 @@ export function updateOrderStatusInHistory(orderId, status) {
 }
 
 /**
+ * Removes orders from localStorage history that no longer exist in Supabase.
+ */
+export function pruneMissingOrdersFromHistory(missingOrderIds) {
+  try {
+    const removeSet = new Set(missingOrderIds);
+    const existing = loadOrderHistory();
+    const next = existing.filter((o) => !removeSet.has(o.orderId));
+    if (next.length !== existing.length) {
+      localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(next));
+    }
+    return next;
+  } catch {
+    return loadOrderHistory();
+  }
+}
+
+/**
  * Reverse-geocodes lat/lng using Google Maps Geocoding API (if configured in config.js)
  * or OpenStreetMap Nominatim (zoom=18) as a free fallback.
  */

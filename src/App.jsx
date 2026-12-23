@@ -40,6 +40,7 @@ import {
   clearLocalUserData,
   loadOrderHistory,
   loadProfile,
+  pruneMissingOrdersFromHistory,
   saveOrderToHistory,
   saveProfile,
   updateOrderStatusInHistory,
@@ -223,16 +224,34 @@ export default function App() {
 
   const refreshLiveStatuses = useCallback(() => {
     if (!isSupabaseConfigured() || orderHistory.length === 0) return;
-    const ids = orderHistory.slice(0, 10).map((o) => o.orderId).filter(Boolean);
+    const recentOrders = orderHistory.slice(0, 10).filter((o) => Boolean(o.orderId));
+    const ids = recentOrders.map((o) => o.orderId);
     if (ids.length === 0) return;
 
     fetchOrdersByIds(ids)
       .then((rows) => {
         const nextMap = {};
+        const foundIds = new Set();
         rows.forEach((r) => {
+          foundIds.add(r.order_id);
           nextMap[r.order_id] = r.status;
         });
         setLiveStatuses((prev) => ({ ...prev, ...nextMap }));
+
+        // Auto-remove ghost local orders older than 2 min that do not exist in Supabase
+        const cutoffMs = Date.now() - 2 * 60 * 1000;
+        const missingIds = recentOrders
+          .filter((o) => {
+            if (foundIds.has(o.orderId)) return false;
+            const createdMs = new Date(o.createdAt || 0).getTime();
+            return !Number.isFinite(createdMs) || createdMs < cutoffMs;
+          })
+          .map((o) => o.orderId);
+
+        if (missingIds.length > 0) {
+          const nextHistory = pruneMissingOrdersFromHistory(missingIds);
+          setOrderHistory(nextHistory);
+        }
       })
       .catch(() => {});
   }, [orderHistory]);
