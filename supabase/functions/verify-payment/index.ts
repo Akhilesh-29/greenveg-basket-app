@@ -54,7 +54,7 @@ Deno.serve(async (req) => {
     const supabase = createClient(supabaseUrl, serviceKey);
     const now = new Date().toISOString();
 
-    await supabase
+    const { error: orderUpdateError } = await supabase
       .from('orders')
       .update({
         payment_status: 'paid',
@@ -63,13 +63,24 @@ Deno.serve(async (req) => {
       })
       .eq('order_id', orderId);
 
-    await supabase
+    if (orderUpdateError) {
+      return new Response(
+        JSON.stringify({ verified: false, error: `Failed to update order: ${orderUpdateError.message}` }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const { error: txUpdateError } = await supabase
       .from('payment_transactions')
       .update({
         gateway_payment_id: razorpayPaymentId,
         status: 'captured',
       })
       .eq('gateway_order_id', razorpayOrderId);
+
+    if (txUpdateError) {
+      console.error('payment_transactions update failed:', txUpdateError.message);
+    }
 
     return new Response(JSON.stringify({ verified: true, paidAt: now }), {
       status: 200,

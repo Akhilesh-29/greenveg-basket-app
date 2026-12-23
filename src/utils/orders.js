@@ -72,11 +72,14 @@ export async function createInAppOrder(order) {
     status: 'pending',
     payment_method: order.paymentMethod || 'cod',
     payment_status: order.paymentStatus || 'pending',
+    ...(order.gatewayOrderId ? { gateway_order_id: order.gatewayOrderId } : {}),
+    ...(order.gatewayPaymentId ? { gateway_payment_id: order.gatewayPaymentId } : {}),
+    ...(order.paidAt ? { paid_at: order.paidAt } : {}),
   };
 
   const { data, error } = await client
     .from('orders')
-    .insert(payload)
+    .upsert(payload, { onConflict: 'order_id' })
     .select()
     .single();
 

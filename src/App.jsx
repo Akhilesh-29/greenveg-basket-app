@@ -575,6 +575,8 @@ export default function App() {
       fulfillmentType: orderData.fulfillmentType,
       preferredSlot: orderData.preferredSlot || '',
       status: orderData.status || 'pending',
+      paymentMethod: orderData.paymentMethod || 'cod',
+      paymentStatus: orderData.paymentStatus || 'pending',
       addressText: orderData.addressText,
     });
     setOrderHistory(nextHistory);

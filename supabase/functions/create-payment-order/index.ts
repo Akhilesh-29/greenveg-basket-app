@@ -114,7 +114,7 @@ Deno.serve(async (req) => {
     }
 
     const supabase = createClient(supabaseUrl, serviceKey);
-    await supabase.from('orders').insert({
+    const { error: orderInsertError } = await supabase.from('orders').insert({
       order_id: body.orderId,
       ...(body.customerId ? { customer_id: body.customerId } : {}),
       customer_name: body.customerName || '',
@@ -134,7 +134,14 @@ Deno.serve(async (req) => {
       gateway_order_id: rzpOrder.id,
     });
 
-    await supabase.from('payment_transactions').insert({
+    if (orderInsertError) {
+      return new Response(
+        JSON.stringify({ error: `Failed to save order: ${orderInsertError.message}` }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const { error: txInsertError } = await supabase.from('payment_transactions').insert({
       order_id: body.orderId,
       ...(body.customerId ? { customer_id: body.customerId } : {}),
       gateway: 'razorpay',
@@ -142,6 +149,10 @@ Deno.serve(async (req) => {
       amount: estimatedTotal,
       status: 'created',
     });
+
+    if (txInsertError) {
+      console.error('payment_transactions insert failed:', txInsertError.message);
+    }
 
     return new Response(
       JSON.stringify({
