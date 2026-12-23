@@ -214,7 +214,9 @@ export default function HomeTab({
     Array.isArray(homeConfig?.bentoCards) && homeConfig.bentoCards.length > 0
       ? homeConfig.bentoCards.slice(0, 5)
       : config.bentoDefaults || [];
-  const showBento = homeConfig?.showBento !== false && bentoCards.length > 0;
+  // When a Sanity homeTheme document exists, respect its toggle strictly (unset/false = OFF, true = ON)
+  const showBento =
+    (homeConfig ? homeConfig.showBento === true : true) && bentoCards.length > 0;
 
   const browseCategories = categories.filter((c) => c !== 'All');
   const activeBadge = activeOrder
