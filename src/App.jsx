@@ -132,6 +132,7 @@ export default function App() {
   const [homeConfig, setHomeConfig] = useState(initialCache.homeConfig || null);
   const [pdpSettings, setPdpSettings] = useState(initialCache.pdpSettings || null);
   const [selectedProduct, setSelectedProduct] = useState(null);
+  const [accountSubView, setAccountSubView] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
   const [justRefreshed, setJustRefreshed] = useState(false);
 
@@ -139,6 +140,7 @@ export default function App() {
     addressModalOpen,
     selectedOrder,
     selectedProduct,
+    accountSubView,
     loginModalOpen,
     searchOpen,
     searchQuery,
@@ -148,6 +150,7 @@ export default function App() {
     addressModalOpen,
     selectedOrder,
     selectedProduct,
+    accountSubView,
     loginModalOpen,
     searchOpen,
     searchQuery,
@@ -269,6 +272,10 @@ export default function App() {
         }
         if (current.searchQuery.trim()) {
           setSearchQuery('');
+          return true;
+        }
+        if (current.activeTab === 'account' && current.accountSubView) {
+          setAccountSubView(null);
           return true;
         }
         if (current.activeTab !== 'home') {
@@ -772,6 +779,10 @@ export default function App() {
           <AccountTab
             profile={profile}
             session={session}
+            lang={lang}
+            setLang={setLang}
+            accountSubView={accountSubView}
+            setAccountSubView={setAccountSubView}
             onOpenLogin={() => {
               setLoginMandatory(false);
               setLoginModalOpen(true);
@@ -886,6 +897,7 @@ export default function App() {
         <OrderDetailsModal
           order={selectedOrder}
           liveStatus={liveStatuses[selectedOrder.orderId] || selectedOrder.status}
+          customerId={session?.user?.id || null}
           onReorder={handleReorder}
           onCancelOrder={handleCancelOrder}
           onClose={() => setSelectedOrder(null)}

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import config from '../config';
 import { isSupabaseConfigured, ORDER_STATUS_BADGE, ORDER_STATUS_STEPS } from '../utils/orders';
+import { createSupportTicket } from '../utils/support';
 
 const ISSUE_TYPES = [
   'Damaged / Spoiled Item',
@@ -29,6 +30,7 @@ const ISSUE_TYPES = [
 export default function OrderDetailsModal({
   order,
   liveStatus,
+  customerId = null,
   onReorder,
   onCancelOrder,
   onClose,
@@ -39,7 +41,8 @@ export default function OrderDetailsModal({
   const [showIssueForm, setShowIssueForm] = useState(false);
   const [selectedIssue, setSelectedIssue] = useState(ISSUE_TYPES[0]);
   const [issueNote, setIssueNote] = useState('');
-  const [issueSubmitted, setIssueSubmitted] = useState(false);
+  const [submittingIssue, setSubmittingIssue] = useState(false);
+  const [issueTicketCode, setIssueTicketCode] = useState('');
 
   if (!order) return null;
 
@@ -282,9 +285,9 @@ export default function OrderDetailsModal({
 
           {showIssueForm && (
             <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5 text-xs">
-              {issueSubmitted ? (
+              {issueTicketCode ? (
                 <p className="font-bold text-[#1B7F3B]">
-                  ✓ Request logged for {order.orderId} ({selectedIssue}). Our store team will arrange your replacement!
+                  ✓ Request {issueTicketCode} logged for {order.orderId} ({selectedIssue}). You can track it under Account → Contact Us / Support.
                 </p>
               ) : (
                 <div className="space-y-2.5">
@@ -316,10 +319,26 @@ export default function OrderDetailsModal({
                   />
                   <button
                     type="button"
-                    onClick={() => setIssueSubmitted(true)}
-                    className="w-full rounded-xl bg-[#1B7F3B] py-2 text-xs font-extrabold text-white active:scale-95"
+                    disabled={submittingIssue}
+                    onClick={async () => {
+                      setSubmittingIssue(true);
+                      try {
+                        const created = await createSupportTicket({
+                          customerId,
+                          customerName: order.customerName || '',
+                          customerPhone: order.customerPhone || '',
+                          orderId: order.orderId,
+                          category: selectedIssue,
+                          message: issueNote.trim() || `${selectedIssue} for order ${order.orderId}`,
+                        });
+                        setIssueTicketCode(created?.ticket_code || 'TKT');
+                      } finally {
+                        setSubmittingIssue(false);
+                      }
+                    }}
+                    className="w-full rounded-xl bg-[#1B7F3B] py-2 text-xs font-extrabold text-white active:scale-95 disabled:opacity-60"
                   >
-                    Submit Request
+                    {submittingIssue ? 'Submitting...' : 'Submit Request'}
                   </button>
                 </div>
               )}

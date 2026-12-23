@@ -132,3 +132,30 @@ as $$
 $$;
 
 grant execute on function public.phone_exists(text) to anon, authenticated;
+
+-- 5. Support Tickets & Damage Replacement Requests
+create table if not exists public.support_tickets (
+  id uuid primary key default gen_random_uuid(),
+  ticket_code text not null,
+  customer_id uuid references auth.users(id) on delete set null,
+  customer_name text default '',
+  customer_phone text default '',
+  order_id text default '',
+  category text not null,
+  message text not null,
+  status text not null default 'open',
+  owner_reply text default '',
+  created_at timestamptz not null default now()
+);
+
+alter table public.support_tickets enable row level security;
+
+drop policy if exists "Customers can create support tickets" on public.support_tickets;
+create policy "Customers can create support tickets"
+  on public.support_tickets for insert
+  with check (true);
+
+drop policy if exists "Customers can read own support tickets" on public.support_tickets;
+create policy "Customers can read own support tickets"
+  on public.support_tickets for select
+  using (auth.uid() = customer_id or customer_id is null);
