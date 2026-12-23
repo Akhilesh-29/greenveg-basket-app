@@ -1,3 +1,5 @@
+import { Capacitor } from '@capacitor/core';
+import { Checkout } from 'capacitor-razorpay';
 import config from '../config';
 import { getSupabase, isSupabaseConfigured } from './orders';
 
@@ -27,10 +29,27 @@ function loadRazorpayScript() {
   });
 }
 
+async function verifyRazorpayPayment(client, orderId, rzpResponse) {
+  const { data: verifyData, error: verifyErr } = await client.functions.invoke('verify-payment', {
+    body: {
+      orderId,
+      razorpayOrderId: rzpResponse.razorpay_order_id,
+      razorpayPaymentId: rzpResponse.razorpay_payment_id,
+      razorpaySignature: rzpResponse.razorpay_signature,
+    },
+  });
+
+  if (verifyErr || !verifyData?.verified) {
+    throw new Error(
+      verifyData?.error || 'Payment verification pending. Check Your Orders in a moment.'
+    );
+  }
+}
+
 /**
  * Runs the 3-step secure Razorpay checkout flow:
  * 1. Server creates Razorpay order & calculates verified total (`create-payment-order`)
- * 2. Opens Razorpay Checkout (UPI / Cards / Netbanking)
+ * 2. Opens native Razorpay Android SDK on device (or checkout.js on web)
  * 3. Server verifies HMAC-SHA256 signature (`verify-payment`)
  */
 export async function startRazorpayCheckout(orderPayload) {
@@ -52,6 +71,51 @@ export async function startRazorpayCheckout(orderPayload) {
     );
   }
 
+  const checkoutKey = orderData.keyId || config.razorpay.keyId;
+  const prefill = {
+    name: orderPayload.customerName || '',
+    contact: orderPayload.customerPhone ? `+91${orderPayload.customerPhone}` : '',
+  };
+
+  // Native Android / iOS SDK (supports GPay, PhonePe, Paytm UPI Intent & bank OTPs natively)
+  if (Capacitor.isNativePlatform()) {
+    let rawResult;
+    try {
+      rawResult = await Checkout.open({
+        key: checkoutKey,
+        amount: String(orderData.amount),
+        currency: orderData.currency || 'INR',
+        name: config.businessName,
+        description: `Order ${orderPayload.orderId}`,
+        order_id: orderData.razorpayOrderId,
+        prefill,
+        theme: { color: '#1B7F3B' },
+      });
+    } catch (err) {
+      let msg = err?.message || 'Payment cancelled or failed.';
+      try {
+        const parsedErr = typeof err?.message === 'string' ? JSON.parse(err.message) : null;
+        if (parsedErr?.description) msg = parsedErr.description;
+      } catch {
+        // Keep original message
+      }
+      throw new Error(msg);
+    }
+
+    const parsedResponse =
+      typeof rawResult?.response === 'string'
+        ? JSON.parse(rawResult.response)
+        : rawResult?.response || {};
+
+    await verifyRazorpayPayment(client, orderPayload.orderId, parsedResponse);
+    return {
+      paymentId: parsedResponse.razorpay_payment_id,
+      razorpayOrderId: parsedResponse.razorpay_order_id,
+      estimatedTotal: orderData.estimatedTotal,
+    };
+  }
+
+  // Web fallback
   const loaded = await loadRazorpayScript();
   if (!loaded || !window.Razorpay) {
     throw new Error('Could not load Razorpay checkout. Check your internet connection.');
@@ -59,44 +123,20 @@ export async function startRazorpayCheckout(orderPayload) {
 
   return new Promise((resolve, reject) => {
     const rzp = new window.Razorpay({
-      key: orderData.keyId || config.razorpay.keyId,
+      key: checkoutKey,
       amount: orderData.amount,
       currency: orderData.currency || 'INR',
       name: config.businessName,
       description: `Order ${orderPayload.orderId}`,
       order_id: orderData.razorpayOrderId,
-      prefill: {
-        name: orderPayload.customerName || '',
-        contact: orderPayload.customerPhone ? `+91${orderPayload.customerPhone}` : '',
-      },
+      prefill,
       theme: { color: '#1B7F3B' },
       modal: {
         ondismiss: () => reject(new Error('Payment cancelled.')),
       },
       handler: async (response) => {
         try {
-          const { data: verifyData, error: verifyErr } = await client.functions.invoke(
-            'verify-payment',
-            {
-              body: {
-                orderId: orderPayload.orderId,
-                razorpayOrderId: response.razorpay_order_id,
-                razorpayPaymentId: response.razorpay_payment_id,
-                razorpaySignature: response.razorpay_signature,
-              },
-            }
-          );
-
-          if (verifyErr || !verifyData?.verified) {
-            reject(
-              new Error(
-                verifyData?.error ||
-                  'Payment verification pending. Check Your Orders in a moment.'
-              )
-            );
-            return;
-          }
-
+          await verifyRazorpayPayment(client, orderPayload.orderId, response);
           resolve({
             paymentId: response.razorpay_payment_id,
             razorpayOrderId: response.razorpay_order_id,
