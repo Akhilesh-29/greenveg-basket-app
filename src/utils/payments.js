@@ -112,6 +112,10 @@ export async function startRazorpayCheckout(orderPayload) {
       reject(new Error(resp?.error?.description || 'Payment failed. Please try again.'));
     });
 
-    rzp.open();
+    try {
+      rzp.open();
+    } catch (openErr) {
+      reject(new Error(openErr?.message || 'Could not open Razorpay checkout.'));
+    }
   });
 }

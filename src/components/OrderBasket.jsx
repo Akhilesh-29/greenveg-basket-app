@@ -154,7 +154,12 @@ export default function OrderBasket({
       nextErrors.slot = 'Please select a preferred time slot.';
     }
     setErrors(nextErrors);
-    return Object.keys(nextErrors).length === 0;
+    const firstError = Object.values(nextErrors)[0];
+    if (firstError) {
+      setSubmitError(firstError);
+      return false;
+    }
+    return true;
   };
 
   const handlePlaceInAppOrder = async () => {
