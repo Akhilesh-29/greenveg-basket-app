@@ -210,17 +210,8 @@ export default function OrderBasket({
     try {
       let finalPaymentStatus = 'pending';
       if (paymentMethod === 'online') {
-        const payResult = await startRazorpayCheckout(orderPayload);
+        await startRazorpayCheckout(orderPayload);
         finalPaymentStatus = 'paid';
-        // Ensure order exists in public.orders with paid status (even if Edge Function insert was skipped/stale)
-        await createInAppOrder({
-          ...orderPayload,
-          paymentMethod: 'online',
-          paymentStatus: 'paid',
-          gatewayOrderId: payResult?.razorpayOrderId || '',
-          gatewayPaymentId: payResult?.paymentId || '',
-          paidAt: new Date().toISOString(),
-        });
       } else {
         await createInAppOrder({
           ...orderPayload,

@@ -1,6 +1,6 @@
 // Supabase Edge Function: razorpay-webhook
-// Deploy with: supabase functions deploy razorpay-webhook --no-verify-jwt
-// Handles server-to-server payment.captured & payment.failed events from Razorpay.
+// Deploy with: npx supabase functions deploy razorpay-webhook --no-verify-jwt
+// Secret required: RAZORPAY_WEBHOOK_SECRET (plus built-in SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
@@ -20,72 +20,68 @@ async function hmacSha256Hex(secret, message) {
 }
 
 Deno.serve(async (req) => {
+  if (req.method !== 'POST') {
+    return new Response('Method Not Allowed', { status: 405 });
+  }
+
   try {
     const webhookSecret = Deno.env.get('RAZORPAY_WEBHOOK_SECRET');
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
 
     if (!webhookSecret || !supabaseUrl || !serviceKey) {
-      return new Response('Missing secrets', { status: 500 });
+      return new Response(JSON.stringify({ error: 'Webhook secrets missing.' }), { status: 500 });
     }
 
+    const signature = req.headers.get('x-razorpay-signature') || '';
     const rawBody = await req.text();
-    const sig = req.headers.get('x-razorpay-signature') || '';
     const expected = await hmacSha256Hex(webhookSecret, rawBody);
 
-    if (expected !== sig) {
-      return new Response('Invalid signature', { status: 401 });
+    if (!signature || expected !== signature) {
+      return new Response(JSON.stringify({ error: 'Invalid webhook signature' }), { status: 401 });
     }
 
     const event = JSON.parse(rawBody);
-    const payment = event?.payload?.payment?.entity;
-    const gatewayOrderId = payment?.order_id;
-    const gatewayPaymentId = payment?.id;
+    const eventType = event?.event;
+    if (eventType !== 'payment.captured' && eventType !== 'order.paid') {
+      return new Response(JSON.stringify({ ok: true, ignored: eventType }), { status: 200 });
+    }
 
-    if (!gatewayOrderId) {
-      return new Response('Ignored', { status: 200 });
+    const paymentEntity = event?.payload?.payment?.entity;
+    const razorpayOrderId = paymentEntity?.order_id;
+    const razorpayPaymentId = paymentEntity?.id;
+    const orderId = paymentEntity?.notes?.order_id;
+
+    if (!razorpayOrderId || !razorpayPaymentId) {
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
     }
 
     const supabase = createClient(supabaseUrl, serviceKey);
+    const now = new Date().toISOString();
 
-    if (event.event === 'payment.captured') {
+    await supabase
+      .from('payment_transactions')
+      .update({
+        gateway_payment_id: razorpayPaymentId,
+        status: 'captured',
+      })
+      .eq('gateway_order_id', razorpayOrderId);
+
+    if (orderId) {
       await supabase
         .from('orders')
         .update({
           payment_status: 'paid',
-          gateway_payment_id: gatewayPaymentId || '',
-          paid_at: new Date().toISOString(),
+          gateway_payment_id: razorpayPaymentId,
+          paid_at: now,
         })
-        .eq('gateway_order_id', gatewayOrderId);
-
-      await supabase
-        .from('payment_transactions')
-        .update({
-          gateway_payment_id: gatewayPaymentId || '',
-          status: 'captured',
-          method: payment?.method || '',
-          raw_event: event,
-        })
-        .eq('gateway_order_id', gatewayOrderId);
-    } else if (event.event === 'payment.failed') {
-      await supabase
-        .from('orders')
-        .update({ payment_status: 'failed' })
-        .eq('gateway_order_id', gatewayOrderId);
-
-      await supabase
-        .from('payment_transactions')
-        .update({
-          gateway_payment_id: gatewayPaymentId || '',
-          status: 'failed',
-          method: payment?.method || '',
-          raw_event: event,
-        })
-        .eq('gateway_order_id', gatewayOrderId);
+        .eq('order_id', orderId);
     }
 
-    return new Response('OK', { status: 200 });
+    return new Response(JSON.stringify({ ok: true }), { status: 200 });
   } catch (err) {
-    return new Response(err?.message || 'Webhook error', { status: 500 });
+    return new Response(JSON.stringify({ error: err?.message || 'Webhook error' }), {
+      status: 500,
+    });
   }
 });

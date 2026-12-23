@@ -42,10 +42,11 @@ async function extractFunctionError(data, error, fallback) {
   return error?.message || fallback;
 }
 
-async function verifyRazorpayPayment(client, orderId, rzpResponse) {
+async function verifyRazorpayPayment(client, orderPayload, rzpResponse) {
   const { data: verifyData, error: verifyErr } = await client.functions.invoke('verify-payment', {
     body: {
-      orderId,
+      orderId: orderPayload.orderId,
+      orderPayload,
       razorpayOrderId: rzpResponse.razorpay_order_id,
       razorpayPaymentId: rzpResponse.razorpay_payment_id,
       razorpaySignature: rzpResponse.razorpay_signature,
@@ -126,7 +127,7 @@ export async function startRazorpayCheckout(orderPayload) {
         ? JSON.parse(rawResult.response)
         : rawResult?.response || {};
 
-    await verifyRazorpayPayment(client, orderPayload.orderId, parsedResponse);
+    await verifyRazorpayPayment(client, orderPayload, parsedResponse);
     return {
       paymentId: parsedResponse.razorpay_payment_id,
       razorpayOrderId: parsedResponse.razorpay_order_id,
@@ -155,7 +156,7 @@ export async function startRazorpayCheckout(orderPayload) {
       },
       handler: async (response) => {
         try {
-          await verifyRazorpayPayment(client, orderPayload.orderId, response);
+          await verifyRazorpayPayment(client, orderPayload, response);
           resolve({
             paymentId: response.razorpay_payment_id,
             razorpayOrderId: response.razorpay_order_id,

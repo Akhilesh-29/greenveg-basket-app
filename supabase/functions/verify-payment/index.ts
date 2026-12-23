@@ -41,7 +41,15 @@ Deno.serve(async (req) => {
       });
     }
 
-    const { orderId, razorpayOrderId, razorpayPaymentId, razorpaySignature } = await req.json();
+    const { orderId, orderPayload, razorpayOrderId, razorpayPaymentId, razorpaySignature } =
+      await req.json();
+    if (!orderId || !razorpayOrderId || !razorpayPaymentId || !razorpaySignature) {
+      return new Response(
+        JSON.stringify({ verified: false, error: 'Missing required payment verification fields.' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     const expected = await hmacSha256Hex(keySecret, `${razorpayOrderId}|${razorpayPaymentId}`);
 
     if (expected !== razorpaySignature) {
@@ -54,17 +62,74 @@ Deno.serve(async (req) => {
     const supabase = createClient(supabaseUrl, serviceKey);
     const now = new Date().toISOString();
 
-    const { error: orderUpdateError } = await supabase
-      .from('orders')
-      .update({
-        payment_status: 'paid',
-        gateway_payment_id: razorpayPaymentId,
-        paid_at: now,
-      })
-      .eq('order_id', orderId);
+    // Look up server-recorded payment_transactions row so total matches server calculation
+    const { data: txRow } = await supabase
+      .from('payment_transactions')
+      .select('amount, customer_id')
+      .eq('gateway_order_id', razorpayOrderId)
+      .maybeSingle();
 
-    if (orderUpdateError) {
-      console.error('orders update skipped/failed:', orderUpdateError.message);
+    if (orderPayload && typeof orderPayload === 'object') {
+      const items = Array.isArray(orderPayload.items)
+        ? orderPayload.items.map((item) => ({
+            id: item.id,
+            sku: item.sku || null,
+            name: item.name,
+            unit: item.unit,
+            price: Number(item.price) || 0,
+            quantity: Math.max(1, Number(item.quantity) || 1),
+          }))
+        : [];
+
+      const { error: orderUpsertError } = await supabase.from('orders').upsert(
+        {
+          order_id: orderId,
+          ...((txRow?.customer_id || orderPayload.customerId)
+            ? { customer_id: txRow?.customer_id || orderPayload.customerId }
+            : {}),
+          customer_name: orderPayload.customerName || '',
+          customer_phone: orderPayload.customerPhone || '',
+          fulfillment_type: orderPayload.fulfillmentType === 'pickup' ? 'pickup' : 'delivery',
+          address_text: orderPayload.addressText || '',
+          map_pin: orderPayload.mapPin || '',
+          preferred_slot: orderPayload.preferredSlot || '',
+          notes: orderPayload.notes || '',
+          items,
+          subtotal: Number(orderPayload.subtotal) || 0,
+          delivery_fee: Number(orderPayload.deliveryFee) || 0,
+          estimated_total: Number(txRow?.amount) || Number(orderPayload.estimatedTotal) || 0,
+          status: 'pending',
+          payment_method: 'online',
+          payment_status: 'paid',
+          gateway_order_id: razorpayOrderId,
+          gateway_payment_id: razorpayPaymentId,
+          paid_at: now,
+        },
+        { onConflict: 'order_id' }
+      );
+
+      if (orderUpsertError) {
+        return new Response(
+          JSON.stringify({
+            verified: false,
+            error: `Payment verified, but failed to save order: ${orderUpsertError.message}`,
+          }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+    } else {
+      const { error: orderUpdateError } = await supabase
+        .from('orders')
+        .update({
+          payment_status: 'paid',
+          gateway_payment_id: razorpayPaymentId,
+          paid_at: now,
+        })
+        .eq('order_id', orderId);
+
+      if (orderUpdateError) {
+        console.error('orders update skipped/failed:', orderUpdateError.message);
+      }
     }
 
     const { error: txUpdateError } = await supabase
