@@ -17,6 +17,7 @@ import {
   Trash2,
   Truck,
   Wallet,
+  Zap,
 } from 'lucide-react';
 import config from '../config';
 import {
@@ -71,7 +72,8 @@ export default function OrderBasket({
     formatAddressText(activeAddress) || saved.address || ''
   );
   const [mapPin, setMapPin] = useState(activeAddress?.mapPin || '');
-  const [preferredSlot, setPreferredSlot] = useState('');
+  const [preferredSlot, setPreferredSlot] = useState('Express (15–30 mins)');
+  const [scheduleLater, setScheduleLater] = useState(false);
   const [notes, setNotes] = useState('');
   const [errors, setErrors] = useState({});
   const [orderId, setOrderId] = useState(() => generateOrderId());
@@ -549,7 +551,8 @@ export default function OrderBasket({
             type="button"
             onClick={() => {
               setFulfillmentType('delivery');
-              setPreferredSlot('');
+              setScheduleLater(false);
+              setPreferredSlot('Express (15–30 mins)');
               setErrors((prev) => ({ ...prev, address: undefined, slot: undefined }));
             }}
             className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border text-xs font-bold transition ${
@@ -566,7 +569,8 @@ export default function OrderBasket({
             type="button"
             onClick={() => {
               setFulfillmentType('pickup');
-              setPreferredSlot('');
+              setScheduleLater(false);
+              setPreferredSlot('Express Pickup (10–15 mins)');
               setErrors((prev) => ({ ...prev, address: undefined, slot: undefined }));
             }}
             className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border text-xs font-bold transition ${
@@ -700,34 +704,88 @@ export default function OrderBasket({
           </div>
         )}
 
-        {/* 1-Tap Time Slot Chips */}
+        {/* Quick-Commerce Delivery Speed / Optional Schedule */}
         <div>
           <span className="flex items-center gap-1 text-[11px] font-bold text-gray-600">
-            <Clock className="h-3.5 w-3.5 text-[#1B7F3B]" aria-hidden="true" />
-            Select Time Slot *
+            <Zap className="h-3.5 w-3.5 text-[#1B7F3B]" aria-hidden="true" />
+            {fulfillmentType === 'delivery' ? 'Delivery Speed' : 'Pickup Timing'}
           </span>
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {slotOptions.map((slot) => {
-              const selected = preferredSlot === slot;
-              return (
-                <button
-                  key={slot}
-                  type="button"
-                  onClick={() => {
-                    setPreferredSlot(slot);
-                    if (errors.slot) setErrors((prev) => ({ ...prev, slot: undefined }));
-                  }}
-                  className={`rounded-xl border px-3 py-1.5 text-[11px] font-semibold transition ${
-                    selected
-                      ? 'border-[#1B7F3B] bg-[#E8F5EC] text-[#1B7F3B] font-bold'
-                      : 'border-gray-200 bg-[#FAFAF7] text-gray-700'
-                  }`}
-                >
-                  {slot}
-                </button>
-              );
-            })}
+          <div className="mt-1.5 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setScheduleLater(false);
+                setPreferredSlot(
+                  fulfillmentType === 'delivery'
+                    ? 'Express (15–30 mins)'
+                    : 'Express Pickup (10–15 mins)'
+                );
+                if (errors.slot) setErrors((prev) => ({ ...prev, slot: undefined }));
+              }}
+              className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-left transition ${
+                !scheduleLater
+                  ? 'border-[#1B7F3B] bg-[#E8F5EC] text-[#143D22] ring-1 ring-[#1B7F3B]'
+                  : 'border-gray-200 bg-[#FAFAF7] text-gray-700'
+              }`}
+            >
+              <Zap className="h-4 w-4 shrink-0 text-[#1B7F3B]" aria-hidden="true" />
+              <div>
+                <p className="text-xs font-extrabold">
+                  {fulfillmentType === 'delivery' ? 'Express' : 'Ready Now'}
+                </p>
+                <p className="text-[10px] text-gray-600">
+                  {fulfillmentType === 'delivery' ? '15–30 mins' : '10–15 mins'}
+                </p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setScheduleLater(true);
+                if (!slotOptions.includes(preferredSlot)) {
+                  setPreferredSlot(slotOptions[0] || '');
+                }
+                if (errors.slot) setErrors((prev) => ({ ...prev, slot: undefined }));
+              }}
+              className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-left transition ${
+                scheduleLater
+                  ? 'border-[#1B7F3B] bg-[#E8F5EC] text-[#143D22] ring-1 ring-[#1B7F3B]'
+                  : 'border-gray-200 bg-[#FAFAF7] text-gray-700'
+              }`}
+            >
+              <Clock className="h-4 w-4 shrink-0 text-[#1B7F3B]" aria-hidden="true" />
+              <div>
+                <p className="text-xs font-extrabold">Schedule</p>
+                <p className="text-[10px] text-gray-600">Pick a slot</p>
+              </div>
+            </button>
           </div>
+
+          {scheduleLater && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {slotOptions.map((slot) => {
+                const selected = preferredSlot === slot;
+                return (
+                  <button
+                    key={slot}
+                    type="button"
+                    onClick={() => {
+                      setPreferredSlot(slot);
+                      if (errors.slot) setErrors((prev) => ({ ...prev, slot: undefined }));
+                    }}
+                    className={`rounded-xl border px-3 py-1.5 text-[11px] font-semibold transition ${
+                      selected
+                        ? 'border-[#1B7F3B] bg-[#E8F5EC] text-[#1B7F3B] font-bold'
+                        : 'border-gray-200 bg-[#FAFAF7] text-gray-700'
+                    }`}
+                  >
+                    {slot}
+                  </button>
+                );
+              })}
+            </div>
+          )}
           {errors.slot && <p className="mt-1 text-[11px] text-red-600">{errors.slot}</p>}
         </div>
 

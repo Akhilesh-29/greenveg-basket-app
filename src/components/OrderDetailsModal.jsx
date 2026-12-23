@@ -219,7 +219,13 @@ export default function OrderDetailsModal({
               </span>
             </div>
             <div className="flex justify-between pt-1 font-heading text-sm font-extrabold text-[#143D22]">
-              <span>Total (Pay on Delivery/Pickup)</span>
+              <span>
+                {order.paymentStatus === 'paid'
+                  ? 'Total Paid Online'
+                  : order.fulfillmentType === 'pickup'
+                  ? 'Total (Pay at Pickup)'
+                  : 'Total (Pay on Delivery)'}
+              </span>
               <span>
                 {config.currencySymbol}
                 {order.estimatedTotal}

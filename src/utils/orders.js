@@ -105,6 +105,56 @@ export async function fetchOrdersByIds(orderIds) {
 }
 
 /**
+ * Maps a Supabase `orders` row into the local orderHistory shape.
+ */
+export function mapSupabaseOrderToHistory(row) {
+  return {
+    orderId: row.order_id,
+    createdAt: row.created_at,
+    items: Array.isArray(row.items) ? row.items : [],
+    subtotal: Number(row.subtotal) || 0,
+    deliveryFee: Number(row.delivery_fee) || 0,
+    estimatedTotal: Number(row.estimated_total) || 0,
+    fulfillmentType: row.fulfillment_type || 'delivery',
+    preferredSlot: row.preferred_slot || '',
+    status: row.status || 'pending',
+    paymentMethod: row.payment_method || 'cod',
+    paymentStatus: row.payment_status || 'pending',
+    addressText: row.address_text || '',
+  };
+}
+
+/**
+ * Fetches recent orders for the logged-in customer (by customer_id or phone)
+ * so multi-day order history persists across app updates/reinstalls.
+ */
+export async function fetchCustomerOrders({ customerId, phone, limit = 30 }) {
+  const client = getSupabase();
+  if (!client) return [];
+
+  const filters = [];
+  if (customerId) {
+    filters.push(`customer_id.eq.${customerId}`);
+  }
+  const digits = String(phone || '').replace(/\D/g, '').slice(-10);
+  if (digits.length === 10) {
+    filters.push(`customer_phone.eq.${digits}`);
+    filters.push(`customer_phone.eq.+91${digits}`);
+  }
+  if (filters.length === 0) return [];
+
+  const { data, error } = await client
+    .from('orders')
+    .select('*')
+    .or(filters.join(','))
+    .order('created_at', { ascending: false })
+    .limit(limit);
+
+  if (error) throw error;
+  return (data || []).map(mapSupabaseOrderToHistory);
+}
+
+/**
  * Fetches all recent orders for the Owner Dashboard.
  */
 export async function fetchAllOrders(limit = 50) {

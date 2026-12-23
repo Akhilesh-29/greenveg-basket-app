@@ -64,10 +64,7 @@ Deno.serve(async (req) => {
       .eq('order_id', orderId);
 
     if (orderUpdateError) {
-      return new Response(
-        JSON.stringify({ verified: false, error: `Failed to update order: ${orderUpdateError.message}` }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+      console.error('orders update skipped/failed:', orderUpdateError.message);
     }
 
     const { error: txUpdateError } = await supabase

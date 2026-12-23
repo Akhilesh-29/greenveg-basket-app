@@ -23,9 +23,10 @@ import {
   Trash2,
   Truck,
   User,
+  Zap,
 } from 'lucide-react';
 import config from '../config';
-import { ORDER_STATUS_BADGE } from '../utils/orders';
+import { ORDER_STATUS_BADGE, PAYMENT_STATUS_BADGE } from '../utils/orders';
 import { formatAddressText } from '../utils/profile';
 import { createSupportTicket, fetchMySupportTickets } from '../utils/support';
 import FaqSection from './FaqSection';
@@ -507,39 +508,85 @@ export default function AccountTab({
 
       {/* SUB-VIEW: YOUR ORDERS */}
       {accountSubView === 'orders' && (
-        <div className="space-y-3">
+        <div className="space-y-4">
           {activeOrders.length > 0 && (
             <div className="space-y-2.5">
-              <p className="px-1 text-[11px] font-extrabold tracking-wider text-[#1B7F3B] uppercase">
-                Active Orders ({activeOrders.length})
-              </p>
+              <div className="flex items-center justify-between px-1">
+                <p className="flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider text-[#1B7F3B] uppercase">
+                  <span className="relative flex h-2 w-2">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#1B7F3B] opacity-75" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-[#1B7F3B]" />
+                  </span>
+                  <span>Live Orders ({activeOrders.length})</span>
+                </p>
+              </div>
               {activeOrders.map((order) => {
                 const statusKey = liveStatuses[order.orderId] || order.status || 'pending';
                 const badge = ORDER_STATUS_BADGE[statusKey] || ORDER_STATUS_BADGE.pending;
+                const payBadge =
+                  PAYMENT_STATUS_BADGE[order.paymentStatus || 'pending'] ||
+                  PAYMENT_STATUS_BADGE.pending;
+                const itemPreview = (order.items || [])
+                  .slice(0, 2)
+                  .map((i) => `${i.name} × ${i.quantity}`)
+                  .join(', ');
+                const extraCount =
+                  (order.items || []).length > 2 ? ` +${order.items.length - 2} more` : '';
+                const isExpress = String(order.preferredSlot || '').includes('Express');
+
                 return (
                   <button
                     key={order.orderId}
                     type="button"
                     onClick={() => onSelectOrder?.(order)}
-                    className="flex w-full items-center justify-between gap-2 rounded-2xl border border-[#1B7F3B]/30 bg-white p-3.5 text-left shadow-xs active:scale-[0.99]"
+                    className="w-full rounded-2xl border border-[#1B7F3B]/30 bg-white p-4 text-left shadow-sm transition active:scale-[0.99]"
                   >
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-heading text-xs font-extrabold text-[#143D22]">
-                          {order.orderId} · {config.currencySymbol}
-                          {order.estimatedTotal}
-                        </span>
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${badge.bg} ${badge.text}`}
-                        >
-                          {badge.label}
-                        </span>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${badge.bg} ${badge.text}`}
+                          >
+                            {badge.label}
+                          </span>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${payBadge.bg} ${payBadge.text}`}
+                          >
+                            {order.paymentStatus === 'paid' ? 'Paid Online ✓' : 'COD'}
+                          </span>
+                        </div>
+                        <p className="mt-1.5 font-heading text-xs font-extrabold text-[#143D22]">
+                          {order.orderId}
+                          {isExpress && (
+                            <span className="ml-1.5 inline-flex items-center gap-0.5 text-[10px] font-bold text-[#1B7F3B]">
+                              <Zap className="h-3 w-3" aria-hidden="true" />
+                              Express
+                            </span>
+                          )}
+                        </p>
                       </div>
-                      <p className="mt-1 text-[11px] text-gray-500">
-                        {order.items.length} item(s) · Tap to track &amp; view items
-                      </p>
+                      <div className="text-right">
+                        <p className="font-heading text-sm font-extrabold text-[#143D22]">
+                          {config.currencySymbol}
+                          {order.estimatedTotal}
+                        </p>
+                        <p className="text-[10px] font-semibold text-gray-400">
+                          {(order.items || []).length} item(s)
+                        </p>
+                      </div>
                     </div>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-[#1B7F3B]" aria-hidden="true" />
+
+                    {itemPreview && (
+                      <p className="mt-2 truncate text-[11px] text-gray-600">
+                        {itemPreview}
+                        {extraCount}
+                      </p>
+                    )}
+
+                    <div className="mt-2.5 flex items-center justify-between border-t border-gray-100 pt-2 text-[11px] font-bold text-[#1B7F3B]">
+                      <span>Track live status &amp; bill</span>
+                      <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                    </div>
                   </button>
                 );
               })}
@@ -548,21 +595,37 @@ export default function AccountTab({
 
           <div className="space-y-2.5">
             <p className="px-1 text-[11px] font-extrabold tracking-wider text-gray-400 uppercase">
-              Past Orders
+              Past Orders ({pastOrders.length})
             </p>
             {pastOrders.length === 0 ? (
-              <p className="rounded-2xl border border-dashed border-gray-200 bg-white p-6 text-center text-xs text-gray-500">
-                Completed orders will appear here for 1-tap reordering.
-              </p>
+              <div className="rounded-2xl border border-dashed border-gray-200 bg-white p-6 text-center">
+                <ShoppingBag className="mx-auto h-8 w-8 text-gray-300" aria-hidden="true" />
+                <p className="mt-2 text-xs font-bold text-gray-600">No past orders yet</p>
+                <p className="mt-0.5 text-[11px] text-gray-400">
+                  Your delivered orders will appear here for 1-tap reordering.
+                </p>
+              </div>
             ) : (
               pastOrders.map((order) => {
                 const statusKey = liveStatuses[order.orderId] || order.status || 'pending';
                 const badge = ORDER_STATUS_BADGE[statusKey] || ORDER_STATUS_BADGE.pending;
-                const itemPreview = order.items
+                const payBadge =
+                  PAYMENT_STATUS_BADGE[order.paymentStatus || 'pending'] ||
+                  PAYMENT_STATUS_BADGE.pending;
+                const itemPreview = (order.items || [])
                   .slice(0, 2)
                   .map((i) => `${i.name} × ${i.quantity}`)
                   .join(', ');
-                const extraCount = order.items.length > 2 ? ` +${order.items.length - 2} more` : '';
+                const extraCount =
+                  (order.items || []).length > 2 ? ` +${order.items.length - 2} more` : '';
+                const dateStr = order.createdAt
+                  ? new Date(order.createdAt).toLocaleString('en-IN', {
+                      day: 'numeric',
+                      month: 'short',
+                      hour: 'numeric',
+                      minute: '2-digit',
+                    })
+                  : '';
 
                 return (
                   <div
@@ -573,29 +636,49 @@ export default function AccountTab({
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') onSelectOrder?.(order);
                     }}
-                    className="cursor-pointer rounded-2xl border border-gray-100 bg-white p-3.5 shadow-xs transition active:scale-[0.99]"
+                    className="cursor-pointer rounded-2xl border border-gray-100 bg-white p-4 shadow-xs transition active:scale-[0.99]"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <p className="text-xs font-extrabold text-[#143D22]">
-                          {order.orderId} · {config.currencySymbol}
-                          {order.estimatedTotal}
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${badge.bg} ${badge.text}`}
+                          >
+                            {badge.label}
+                          </span>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${payBadge.bg} ${payBadge.text}`}
+                          >
+                            {order.paymentStatus === 'paid' ? 'Paid Online ✓' : 'COD'}
+                          </span>
+                        </div>
+                        <p className="mt-1.5 font-heading text-xs font-extrabold text-[#143D22]">
+                          {order.orderId}
                         </p>
-                        <span
-                          className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${badge.bg} ${badge.text}`}
-                        >
-                          {badge.label}
-                        </span>
-                        <p className="mt-1 text-[11px] text-gray-500">
-                          {new Date(order.createdAt).toLocaleDateString('en-IN', {
-                            day: 'numeric',
-                            month: 'short',
-                            year: 'numeric',
-                          })}{' '}
-                          · {order.items.length} item(s)
+                        <p className="mt-0.5 text-[11px] text-gray-400">
+                          {dateStr} · {(order.items || []).length} item(s)
                         </p>
                       </div>
 
+                      <div className="text-right">
+                        <p className="font-heading text-sm font-extrabold text-[#143D22]">
+                          {config.currencySymbol}
+                          {order.estimatedTotal}
+                        </p>
+                      </div>
+                    </div>
+
+                    {itemPreview && (
+                      <p className="mt-2 truncate rounded-xl bg-[#FAFAF7] px-2.5 py-1.5 text-[11px] text-gray-600">
+                        {itemPreview}
+                        {extraCount}
+                      </p>
+                    )}
+
+                    <div className="mt-3 flex items-center justify-between gap-2 border-t border-gray-100 pt-2.5">
+                      <span className="text-[11px] font-bold text-gray-500">
+                        Tap for bill &amp; support
+                      </span>
                       <button
                         type="button"
                         onClick={(e) => {
@@ -608,10 +691,6 @@ export default function AccountTab({
                         <span>Reorder</span>
                       </button>
                     </div>
-                    <p className="mt-2 truncate text-[11px] text-gray-600">
-                      {itemPreview}
-                      {extraCount}
-                    </p>
                   </div>
                 );
               })

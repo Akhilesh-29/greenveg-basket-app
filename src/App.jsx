@@ -31,6 +31,7 @@ import {
 import { initCapacitor, triggerLightHaptic } from './utils/capacitor';
 import { initPushNotifications, notifyOrderStatusChange } from './utils/notifications';
 import {
+  fetchCustomerOrders,
   fetchOrdersByIds,
   isSupabaseConfigured,
   subscribeToOrders,
@@ -40,6 +41,7 @@ import {
   clearLocalUserData,
   loadOrderHistory,
   loadProfile,
+  mergeCloudOrdersIntoHistory,
   pruneMissingOrdersFromHistory,
   saveOrderToHistory,
   saveProfile,
@@ -222,8 +224,36 @@ export default function App() {
     }
   }, []);
 
+  const syncCloudOrders = useCallback(() => {
+    if (!isSupabaseConfigured()) return;
+    if (!session?.user?.id && !profile?.phone) return;
+    fetchCustomerOrders({
+      customerId: session?.user?.id,
+      phone: profile?.phone,
+      limit: 30,
+    })
+      .then((cloudOrders) => {
+        if (cloudOrders.length > 0) {
+          const merged = mergeCloudOrdersIntoHistory(cloudOrders);
+          setOrderHistory(merged);
+          const nextMap = {};
+          cloudOrders.forEach((o) => {
+            nextMap[o.orderId] = o.status;
+          });
+          setLiveStatuses((prev) => ({ ...prev, ...nextMap }));
+        }
+      })
+      .catch(() => {});
+  }, [session?.user?.id, profile?.phone]);
+
+  useEffect(() => {
+    syncCloudOrders();
+  }, [syncCloudOrders]);
+
   const refreshLiveStatuses = useCallback(() => {
-    if (!isSupabaseConfigured() || orderHistory.length === 0) return;
+    if (!isSupabaseConfigured()) return;
+    syncCloudOrders();
+    if (orderHistory.length === 0) return;
     const recentOrders = orderHistory.slice(0, 10).filter((o) => Boolean(o.orderId));
     const ids = recentOrders.map((o) => o.orderId);
     if (ids.length === 0) return;
@@ -254,7 +284,7 @@ export default function App() {
         }
       })
       .catch(() => {});
-  }, [orderHistory]);
+  }, [orderHistory, syncCloudOrders]);
 
   const refreshRef = useRef(refreshLiveStatuses);
   useEffect(() => {

@@ -62,7 +62,7 @@ Deno.serve(async (req) => {
     // Re-calculate prices server-side from Sanity (never trust client subtotal)
     const sanityMap = await fetchSanityPriceMap();
     let subtotal = 0;
-    const verifiedItems = items.map((item) => {
+    items.forEach((item) => {
       const baseId = String(item.id || '').split('__')[0];
       const sanityMatch = sanityMap?.get(baseId);
       const unitPrice = sanityMatch && !String(item.id).includes('__')
@@ -70,14 +70,6 @@ Deno.serve(async (req) => {
         : Number(item.price) || 0;
       const qty = Math.max(1, Number(item.quantity) || 1);
       subtotal += unitPrice * qty;
-      return {
-        id: item.id,
-        sku: item.sku || null,
-        name: item.name,
-        unit: item.unit,
-        price: unitPrice,
-        quantity: qty,
-      };
     });
 
     const fulfillmentType = body.fulfillmentType === 'pickup' ? 'pickup' : 'delivery';
@@ -114,33 +106,6 @@ Deno.serve(async (req) => {
     }
 
     const supabase = createClient(supabaseUrl, serviceKey);
-    const { error: orderInsertError } = await supabase.from('orders').insert({
-      order_id: body.orderId,
-      ...(body.customerId ? { customer_id: body.customerId } : {}),
-      customer_name: body.customerName || '',
-      customer_phone: body.customerPhone || '',
-      fulfillment_type: fulfillmentType,
-      address_text: body.addressText || '',
-      map_pin: body.mapPin || '',
-      preferred_slot: body.preferredSlot || '',
-      notes: body.notes || '',
-      items: verifiedItems,
-      subtotal,
-      delivery_fee: deliveryFee,
-      estimated_total: estimatedTotal,
-      status: 'pending',
-      payment_method: 'online',
-      payment_status: 'pending',
-      gateway_order_id: rzpOrder.id,
-    });
-
-    if (orderInsertError) {
-      return new Response(
-        JSON.stringify({ error: `Failed to save order: ${orderInsertError.message}` }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
     const { error: txInsertError } = await supabase.from('payment_transactions').insert({
       order_id: body.orderId,
       ...(body.customerId ? { customer_id: body.customerId } : {}),

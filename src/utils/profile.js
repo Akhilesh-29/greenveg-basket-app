@@ -108,11 +108,36 @@ export function saveOrderToHistory(order) {
   try {
     const existing = loadOrderHistory();
     const deduped = existing.filter((o) => o.orderId !== order.orderId);
-    const next = [order, ...deduped].slice(0, 20);
+    const next = [order, ...deduped].slice(0, 40);
     localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(next));
     return next;
   } catch {
     return [];
+  }
+}
+
+/**
+ * Merges orders fetched from Supabase into local orderHistory (deduped by orderId, newest first).
+ */
+export function mergeCloudOrdersIntoHistory(cloudOrders) {
+  try {
+    const existing = loadOrderHistory();
+    const byId = new Map();
+    for (const o of existing) {
+      if (o?.orderId) byId.set(o.orderId, o);
+    }
+    for (const c of cloudOrders || []) {
+      if (!c?.orderId) continue;
+      const prev = byId.get(c.orderId);
+      byId.set(c.orderId, prev ? { ...prev, ...c } : c);
+    }
+    const merged = Array.from(byId.values())
+      .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime())
+      .slice(0, 40);
+    localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(merged));
+    return merged;
+  } catch {
+    return loadOrderHistory();
   }
 }
 
