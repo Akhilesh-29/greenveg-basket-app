@@ -1,4 +1,4 @@
-import { ChevronDown, Globe, MapPin, Search, Sprout, Zap } from 'lucide-react';
+import { ChevronDown, Globe, MapPin, Search, Zap } from 'lucide-react';
 import config from '../config';
 import { formatAddressText } from '../utils/profile';
 
@@ -40,16 +40,18 @@ export default function AppHeader({
       <div className="mx-auto max-w-4xl">
         {/* Row 1: Brand + Actions */}
         <div className="flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-1.5">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/15 text-amber-300">
-              <Sprout className="h-4 w-4" aria-hidden="true" />
-            </span>
+          <div className="flex min-w-0 items-center gap-2">
+            <img
+              src="/images/logo.png"
+              alt={config.businessName}
+              className="h-8 w-8 shrink-0 rounded-xl border border-white/25 object-cover shadow-xs"
+            />
             <span className="truncate font-heading text-[13px] font-extrabold tracking-tight text-white">
               {config.businessName}
             </span>
-            <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-amber-400 px-1.5 py-0.5 text-[8px] font-extrabold tracking-wide text-[#143D22] uppercase">
+            <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-gradient-to-r from-[#F5C451] to-[#FDE68A] px-2 py-0.5 text-[8.5px] font-extrabold tracking-wide text-[#143D22] uppercase">
               <Zap className="h-2.5 w-2.5 fill-current" aria-hidden="true" />
-              Same-Day
+              15–30m
             </span>
           </div>
 
@@ -77,16 +79,38 @@ export default function AppHeader({
           <ChevronDown className="h-3.5 w-3.5 shrink-0 text-white/80" aria-hidden="true" />
         </button>
 
-        {/* Row 3: Instant Search Trigger */}
+        {/* Row 3: Theme-Adaptive Luxury Search Trigger */}
         {showSearch && (
           <button
             type="button"
             onClick={onSearchFocus}
             aria-label="Search products"
-            className="mt-2.5 flex h-10 w-full items-center gap-2.5 rounded-xl bg-white px-3.5 text-left text-sm font-medium text-gray-400 shadow-sm transition active:scale-[0.995]"
+            style={{ borderColor: palette.search?.border || 'rgba(255,255,255,0.65)' }}
+            className="mt-2.5 flex h-11 w-full items-center justify-between gap-2 rounded-2xl border bg-white/95 pr-2.5 pl-2.5 text-left text-xs font-semibold text-gray-600 shadow-md transition active:scale-[0.995]"
           >
-            <Search className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
-            <span className="truncate">{t.app.searchPlaceholder}</span>
+            <div className="flex min-w-0 items-center gap-2">
+              <span
+                style={{
+                  backgroundColor: palette.search?.bg || '#E8F5EC',
+                  color: palette.search?.accent || '#144A29',
+                }}
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl"
+              >
+                <Search className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
+              <span className="truncate">
+                {palette.search?.placeholder || t.app.searchPlaceholder}
+              </span>
+            </div>
+            <span
+              style={{
+                backgroundColor: palette.search?.bg || '#E8F5EC',
+                color: palette.search?.accent || '#144A29',
+              }}
+              className="shrink-0 rounded-full px-2.5 py-1 text-[10px] font-extrabold"
+            >
+              {palette.search?.tag || 'Fresh'}
+            </span>
           </button>
         )}
       </div>

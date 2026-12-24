@@ -12,6 +12,7 @@ import {
 import config from '../config';
 import { ORDER_STATUS_BADGE } from '../utils/orders';
 import CategoryIcon from './CategoryIcon';
+import HeroEffects from './HeroEffects';
 import ProductCard from './ProductCard';
 
 const THEME_STYLES = {
@@ -236,25 +237,10 @@ export default function HomeTab({
         }}
         className="relative overflow-hidden rounded-b-[28px] px-3 pt-1 pb-5 text-white shadow-md"
       >
-        {/* Subtle Festive Snowflakes / Sparkles */}
-        {palette.decor === 'snow' && (
-          <div className="pointer-events-none absolute inset-0 opacity-20">
-            <span className="absolute top-3 left-6 text-xs">❄</span>
-            <span className="absolute top-10 right-10 text-sm">✦</span>
-            <span className="absolute top-24 left-1/3 text-[10px]">❄</span>
-            <span className="absolute right-6 bottom-8 text-xs">❄</span>
-          </div>
-        )}
-        {palette.decor === 'sparkle' && (
-          <div className="pointer-events-none absolute inset-0 opacity-25">
-            <span className="absolute top-3 left-8 text-xs text-amber-200">✦</span>
-            <span className="absolute top-12 right-8 text-sm text-amber-200">✧</span>
-            <span className="absolute bottom-10 left-1/4 text-xs text-amber-200">✦</span>
-          </div>
-        )}
+        <HeroEffects mode={theme.animationStyle || 'auto'} particles={palette.particles} />
 
-        {/* Integrated Category Strip */}
-        <div className="relative z-10 flex items-center gap-4 overflow-x-auto px-1 pb-1 no-scrollbar">
+        {/* Larger Flagship Horizontal Category Strip */}
+        <div className="relative z-10 flex items-start gap-2.5 overflow-x-auto px-0.5 pt-1 pb-1.5 no-scrollbar">
           {['All', ...browseCategories].map((cat) => {
             const isAll = cat === 'All';
             const active = isAll ? activeChip === 'all' : activeChip === cat;
@@ -270,18 +256,26 @@ export default function HomeTab({
                     onSelectCategory(cat);
                   }
                 }}
-                className={`flex shrink-0 flex-col items-center border-b-2 pb-1.5 transition ${
-                  active ? 'border-white opacity-100' : 'border-transparent opacity-80'
-                }`}
+                className="flex w-[74px] shrink-0 flex-col items-center gap-1.5 transition active:scale-95"
               >
-                <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-white/15">
+                <div
+                  className={`flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl border transition ${
+                    active
+                      ? 'border-[#F5C451] bg-white shadow-[0_8px_20px_rgba(245,196,81,0.35)] -translate-y-0.5'
+                      : 'border-white/25 bg-white/15 backdrop-blur-xs shadow-sm'
+                  }`}
+                >
                   {img ? (
                     <img src={img} alt="" className="h-full w-full object-cover" />
                   ) : (
-                    <CategoryIcon category={cat} size="sm" />
+                    <CategoryIcon category={cat} size="md" />
                   )}
                 </div>
-                <span className="mt-1 max-w-[68px] truncate text-[10px] font-bold text-white">
+                <span
+                  className={`line-clamp-2 text-center text-[11px] leading-tight ${
+                    active ? 'font-extrabold text-[#FDE68A]' : 'font-bold text-white/90'
+                  }`}
+                >
                   {cat}
                 </span>
               </button>
@@ -289,11 +283,22 @@ export default function HomeTab({
           })}
         </div>
 
-        {/* Flagship Hero Banner */}
+        {/* Flagship Luxury Hero Banner */}
         <section
           aria-label="Store Highlights"
-          className="relative z-10 mt-3 overflow-hidden rounded-3xl border border-white/20 bg-gradient-to-br from-white/15 via-black/15 to-black/35 p-4 shadow-lg backdrop-blur-sm"
+          style={palette.heroOverlay ? { background: palette.heroOverlay } : undefined}
+          className="relative z-10 mt-2.5 overflow-hidden rounded-3xl border border-white/25 bg-gradient-to-br from-white/15 via-black/15 to-black/35 p-4 shadow-lg backdrop-blur-sm"
         >
+          {/* Golden shimmer sweep */}
+          <div
+            className="pointer-events-none absolute top-0 h-full w-2/3"
+            style={{
+              background:
+                'linear-gradient(105deg, transparent, rgba(255,255,255,0.14), transparent)',
+              animation: 'gvb-shimmer 5.5s ease-in-out infinite',
+            }}
+            aria-hidden="true"
+          />
           <div
             className="pointer-events-none absolute -top-8 -right-8 h-32 w-32 rounded-full bg-amber-300/15 blur-2xl"
             aria-hidden="true"
@@ -348,14 +353,13 @@ export default function HomeTab({
             </div>
 
             <div
-              className="hidden h-20 w-20 shrink-0 flex-col items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-center shadow-inner sm:flex"
+              className="flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-2xl border border-white/25 bg-white/10 text-center shadow-inner"
+              style={{ animation: 'gvb-bob 3.2s ease-in-out infinite' }}
               aria-hidden="true"
             >
-              <span className="text-2xl leading-none">
-                {theme.key === 'christmas' ? '🎄' : theme.key === 'diwali' ? '🪔' : '🥬'}
-              </span>
-              <span className="mt-1 text-[9px] font-extrabold tracking-wider text-white/90 uppercase">
-                Farm Fresh
+              <span className="text-3xl leading-none">{palette.emblemIcon || '🥬'}</span>
+              <span className="mt-1 text-[8.5px] font-extrabold tracking-wider text-[#FDE68A] uppercase">
+                {palette.emblemTag || 'Farm Fresh'}
               </span>
             </div>
           </div>

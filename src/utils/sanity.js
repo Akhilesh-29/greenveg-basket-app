@@ -152,6 +152,7 @@ export async function fetchSanityHomeConfig() {
     badge,
     title,
     subtitle,
+    animationStyle,
     showBento,
     bentoCards[] {
       pill,
