@@ -64,18 +64,29 @@ function getInitials(name) {
 }
 
 function buildRiderDivIcon(headingDeg = 0) {
+  const flipX = headingDeg > 180 && headingDeg < 360 ? -1 : 1;
   return L.divIcon({
     className: '',
     html: `
-      <div style="position:relative;display:flex;align-items:center;justify-content:center;width:42px;height:42px;">
-        <span style="position:absolute;inset:0;border-radius:9999px;background:rgba(245,158,11,0.28);"></span>
-        <div style="position:relative;width:30px;height:30px;border-radius:9999px;background:linear-gradient(135deg,#F59E0B,#D97706);border:2.5px solid #143D22;color:#143D22;font-weight:900;font-size:12px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(20,61,34,0.45);transform:rotate(${Math.round(headingDeg)}deg);">
-          ▲
+      <div style="position:relative;display:flex;flex-direction:column;align-items:center;width:68px;height:58px;">
+        <div style="background:#143D22;color:#F59E0B;border:1.5px solid #F59E0B;border-radius:9999px;padding:1px 6px;font-size:8px;font-weight:900;letter-spacing:0.06em;box-shadow:0 2px 6px rgba(0,0,0,0.35);white-space:nowrap;margin-bottom:2px;">
+          GREENVEG
+        </div>
+        <div style="position:relative;display:flex;align-items:center;justify-content:center;width:36px;height:36px;">
+          <span style="position:absolute;inset:0;border-radius:9999px;background:rgba(245,158,11,0.30);"></span>
+          <div style="position:relative;width:30px;height:30px;border-radius:9999px;background:linear-gradient(135deg,#F59E0B,#D97706);border:2.5px solid #143D22;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(20,61,34,0.45);transform:scaleX(${flipX});">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#143D22" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="18.5" cy="17.5" r="3.5"/>
+              <circle cx="5.5" cy="17.5" r="3.5"/>
+              <circle cx="15" cy="5" r="1"/>
+              <path d="M12 17.5V14l-3-3 4-3 2 3h2"/>
+            </svg>
+          </div>
         </div>
       </div>
     `,
-    iconSize: [42, 42],
-    iconAnchor: [21, 21],
+    iconSize: [68, 58],
+    iconAnchor: [34, 39],
   });
 }
 
