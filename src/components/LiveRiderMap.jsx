@@ -290,6 +290,18 @@ export default function LiveRiderMap({ orderId, mapPin }) {
           const lat = startPos.lat + (riderCoords.lat - startPos.lat) * eased;
           const lng = startPos.lng + (riderCoords.lng - startPos.lng) * eased;
           riderMarkerRef.current?.setLatLng([lat, lng]);
+
+          if (customerCoords && (glowLineRef.current || lineRef.current)) {
+            const livePts = routeData.points
+              ? [[lat, lng], ...routeData.points.slice(1)]
+              : [
+                  [lat, lng],
+                  [customerCoords.lat, customerCoords.lng],
+                ];
+            glowLineRef.current?.setLatLngs(livePts);
+            lineRef.current?.setLatLngs(livePts);
+          }
+
           if (t < 1) {
             animFrameRef.current = requestAnimationFrame(step);
           } else {
