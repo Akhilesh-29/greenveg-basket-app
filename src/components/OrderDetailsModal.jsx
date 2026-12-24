@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   CheckCircle2,
   Clock,
@@ -48,6 +48,7 @@ export default function OrderDetailsModal({
   const [issueNote, setIssueNote] = useState('');
   const [submittingIssue, setSubmittingIssue] = useState(false);
   const [issueTicketCode, setIssueTicketCode] = useState('');
+  const issueFormRef = useRef(null);
 
   if (!order) return null;
 
@@ -79,7 +80,7 @@ export default function OrderDetailsModal({
       aria-modal="true"
       aria-label={`Order ${order.orderId} details`}
     >
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-[#FAFAF7] p-5 shadow-2xl sm:rounded-3xl">
+      <div className="max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-[#FAFAF7] p-5 pb-12 shadow-2xl sm:rounded-3xl sm:pb-6">
         {/* Header */}
         <div className="flex items-start justify-between gap-2 border-b border-gray-200 pb-3">
           <div>
@@ -285,7 +286,17 @@ export default function OrderDetailsModal({
 
             <button
               type="button"
-              onClick={() => setShowIssueForm((prev) => !prev)}
+              onClick={() => {
+                setShowIssueForm((prev) => {
+                  const next = !prev;
+                  if (next) {
+                    setTimeout(() => {
+                      issueFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    }, 80);
+                  }
+                  return next;
+                });
+              }}
               className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-2xl border border-[#1B7F3B]/30 bg-white px-4 py-2.5 text-xs font-bold text-[#1B7F3B]"
             >
               <ShieldAlert className="h-4 w-4" aria-hidden="true" />
@@ -307,7 +318,7 @@ export default function OrderDetailsModal({
           )}
 
           {showIssueForm && (
-            <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5 text-xs">
+            <div ref={issueFormRef} className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5 text-xs">
               {issueTicketCode ? (
                 <p className="font-bold text-[#1B7F3B]">
                   ✓ Request {issueTicketCode} logged for {order.orderId} ({selectedIssue}). You can track it under Account → Contact Us / Support.

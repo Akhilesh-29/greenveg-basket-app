@@ -289,49 +289,75 @@ export default function HomeTab({
           })}
         </div>
 
-        {/* Hero Banner */}
+        {/* Flagship Hero Banner */}
         <section
           aria-label="Store Highlights"
-          className="relative z-10 mt-3 rounded-2xl border border-white/15 bg-black/15 p-3.5 backdrop-blur-xs"
+          className="relative z-10 mt-3 overflow-hidden rounded-3xl border border-white/20 bg-gradient-to-br from-white/15 via-black/15 to-black/35 p-4 shadow-lg backdrop-blur-sm"
         >
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <span
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide uppercase ${palette.badgeBg}`}
-              >
-                <Sparkles className="h-3 w-3" aria-hidden="true" />
-                {theme.badge}
-              </span>
-              <h1 className="mt-2 font-heading text-base leading-snug font-extrabold sm:text-lg">
+          <div
+            className="pointer-events-none absolute -top-8 -right-8 h-32 w-32 rounded-full bg-amber-300/15 blur-2xl"
+            aria-hidden="true"
+          />
+          <div className="relative flex items-center justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide uppercase shadow-xs ${palette.badgeBg}`}
+                >
+                  <Sparkles className="h-3 w-3" aria-hidden="true" />
+                  {theme.badge}
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold text-white/95">
+                  ⚡ 15–30 min
+                </span>
+              </div>
+              <h1 className="mt-2 font-heading text-lg leading-tight font-extrabold tracking-tight text-white sm:text-xl">
                 {theme.title}
               </h1>
-              <p className="mt-0.5 text-xs text-white/90">{theme.subtitle}</p>
+              <p className="mt-1 text-xs leading-relaxed text-white/85">{theme.subtitle}</p>
+
+              <div className="mt-3 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => onSelectCategory('All')}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-[11px] font-extrabold text-[#143D22] shadow-sm transition active:scale-95"
+                >
+                  <span>Shop Fresh</span>
+                  <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+                {onRefreshCatalog && (
+                  <button
+                    type="button"
+                    onClick={onRefreshCatalog}
+                    disabled={refreshing}
+                    aria-label="Refresh stock and prices"
+                    title="Refresh stock and prices"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-xs transition active:scale-95 disabled:opacity-60"
+                  >
+                    {justRefreshed ? (
+                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <RefreshCw
+                        className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`}
+                        aria-hidden="true"
+                      />
+                    )}
+                  </button>
+                )}
+              </div>
             </div>
 
-            {onRefreshCatalog && (
-              <button
-                type="button"
-                onClick={onRefreshCatalog}
-                disabled={refreshing}
-                aria-label="Refresh stock and prices"
-                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-xs transition active:scale-95 disabled:opacity-60"
-              >
-                {justRefreshed ? (
-                  <>
-                    <Check className="h-3 w-3" aria-hidden="true" />
-                    <span>{t.app.updated}</span>
-                  </>
-                ) : (
-                  <>
-                    <RefreshCw
-                      className={`h-3 w-3 ${refreshing ? 'animate-spin' : ''}`}
-                      aria-hidden="true"
-                    />
-                    <span>{t.app.refreshStock}</span>
-                  </>
-                )}
-              </button>
-            )}
+            <div
+              className="hidden h-20 w-20 shrink-0 flex-col items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-center shadow-inner sm:flex"
+              aria-hidden="true"
+            >
+              <span className="text-2xl leading-none">
+                {theme.key === 'christmas' ? '🎄' : theme.key === 'diwali' ? '🪔' : '🥬'}
+              </span>
+              <span className="mt-1 text-[9px] font-extrabold tracking-wider text-white/90 uppercase">
+                Farm Fresh
+              </span>
+            </div>
           </div>
         </section>
 
