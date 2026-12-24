@@ -40,19 +40,22 @@ export default function AppHeader({
       <div className="mx-auto max-w-4xl">
         {/* Row 1: Brand + Actions */}
         <div className="flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2.5">
             <img
               src="/images/logo.png"
               alt={config.businessName}
-              className="h-8 w-8 shrink-0 rounded-xl border border-white/25 object-cover shadow-xs"
+              className="h-9 w-9 shrink-0 rounded-xl border border-white/25 object-cover shadow-sm"
             />
-            <span className="truncate font-heading text-[13px] font-extrabold tracking-tight text-white">
-              {config.businessName}
-            </span>
-            <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-gradient-to-r from-[#F5C451] to-[#FDE68A] px-2 py-0.5 text-[8.5px] font-extrabold tracking-wide text-[#143D22] uppercase">
-              <Zap className="h-2.5 w-2.5 fill-current" aria-hidden="true" />
-              15–30m
-            </span>
+            <div className="min-w-0">
+              <div className="flex items-baseline gap-1 truncate font-heading text-[15px] leading-none font-extrabold tracking-tight">
+                <span className="text-white">GreenVeg</span>
+                <span className="text-[#FDE68A]">BASKET</span>
+              </div>
+              <div className="mt-0.5 flex items-center gap-1 text-[8.5px] font-bold tracking-[0.12em] text-white/80 uppercase">
+                <Zap className="h-2.5 w-2.5 fill-[#FDE68A] text-[#FDE68A]" aria-hidden="true" />
+                <span>Farm to Door · 15–30 Min</span>
+              </div>
+            </div>
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
