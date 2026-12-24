@@ -15,6 +15,19 @@ const ICON_MAP = {
  * otherwise falls back to a crisp uniform Lucide icon.
  */
 export default function CategoryIcon({ category, imageUrl = null, size = 'md' }) {
+  if (category === 'All' && !imageUrl) {
+    const imgBox = size === 'sm' ? 'h-9 w-9 rounded-xl' : 'h-12 w-12 rounded-2xl';
+    return (
+      <span className={`inline-flex items-center justify-center overflow-hidden bg-[#0E3A20] shadow-xs ${imgBox}`}>
+        <img
+          src="/images/logo.png"
+          alt=""
+          className="h-full w-full object-cover"
+        />
+      </span>
+    );
+  }
+
   if (imageUrl) {
     const imgBox = size === 'sm' ? 'h-9 w-9 rounded-xl p-0.5' : 'h-12 w-12 rounded-2xl p-1';
     return (

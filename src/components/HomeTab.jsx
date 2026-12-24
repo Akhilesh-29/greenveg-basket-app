@@ -241,16 +241,15 @@ export default function HomeTab({
 
         {/* Larger Flagship Horizontal Category Strip */}
         <div className="relative z-10 flex items-start gap-2.5 overflow-x-auto px-0.5 pt-1 pb-1.5 no-scrollbar">
-          {['All', ...browseCategories].map((cat) => {
-            const isAll = cat === 'All';
-            const active = isAll ? activeChip === 'all' : activeChip === cat;
-            const img = isAll ? null : getCategoryImage(cat);
+          {browseCategories.map((cat) => {
+            const active = activeChip === cat;
+            const img = getCategoryImage(cat);
             return (
               <button
                 key={cat}
                 type="button"
                 onClick={() => {
-                  if (isAll) {
+                  if (active) {
                     setActiveChip('all');
                   } else {
                     onSelectCategory(cat);
