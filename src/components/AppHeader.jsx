@@ -53,7 +53,7 @@ export default function AppHeader({
               </div>
               <div className="mt-0.5 flex items-center gap-1 text-[8.5px] font-bold tracking-[0.12em] text-white/80 uppercase">
                 <Zap className="h-2.5 w-2.5 fill-[#FDE68A] text-[#FDE68A]" aria-hidden="true" />
-                <span>Farm to Door · 15–30 Min</span>
+                <span>Quality Fresh · 15–30 Min</span>
               </div>
             </div>
           </div>
