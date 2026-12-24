@@ -21,6 +21,7 @@ import {
   PAYMENT_STATUS_BADGE,
 } from '../utils/orders';
 import { createSupportTicket } from '../utils/support';
+import LiveRiderMap from './LiveRiderMap';
 
 const ISSUE_TYPES = [
   'Damaged / Spoiled Item',
@@ -126,6 +127,11 @@ export default function OrderDetailsModal({
             <X className="h-4 w-4" />
           </button>
         </div>
+
+        {/* Live Rider Map & 4-Digit Delivery PIN */}
+        {status === 'out_for_delivery' && order.fulfillmentType === 'delivery' && (
+          <LiveRiderMap orderId={order.orderId} mapPin={order.mapPin} />
+        )}
 
         {/* Live Status Stepper (for active orders) */}
         {isActive && (

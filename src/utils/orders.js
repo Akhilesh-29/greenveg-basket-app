@@ -121,6 +121,7 @@ export function mapSupabaseOrderToHistory(row) {
     paymentMethod: row.payment_method || 'cod',
     paymentStatus: row.payment_status || 'pending',
     addressText: row.address_text || '',
+    mapPin: row.map_pin || '',
   };
 }
 
@@ -204,6 +205,59 @@ export function subscribeToOrders(onChange) {
         'postgres_changes',
         { event: '*', schema: 'public', table: 'orders' },
         (payload) => onChange(payload)
+      )
+      .subscribe();
+
+    return () => {
+      try {
+        client.removeChannel(channel);
+      } catch {
+        // Ignore cleanup errors
+      }
+    };
+  } catch {
+    return () => {};
+  }
+}
+
+/**
+ * Fetches assigned rider info, live GPS coordinates, and 4-digit delivery PIN
+ * for an active out_for_delivery order via the scoped RPC.
+ */
+export async function fetchActiveOrderRider(orderId) {
+  const client = getSupabase();
+  if (!client || !orderId) return null;
+
+  const { data, error } = await client.rpc('get_active_order_rider', {
+    p_order_id: orderId,
+  });
+
+  if (error) return null;
+  if (Array.isArray(data)) return data[0] || null;
+  return data || null;
+}
+
+/**
+ * Subscribes to live location updates for a specific rider (authenticated customers).
+ */
+export function subscribeToRiderLocation(riderId, onUpdate) {
+  const client = getSupabase();
+  if (!client || !riderId) return () => {};
+
+  try {
+    const channel = client
+      .channel(`rider-track-${riderId}-${Date.now()}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'riders',
+          filter: `id=eq.${riderId}`,
+        },
+        (payload) => {
+          if (payload.new) onUpdate?.(payload.new);
+        }
       )
       .subscribe();
 

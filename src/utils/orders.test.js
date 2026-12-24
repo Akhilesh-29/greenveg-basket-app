@@ -47,6 +47,7 @@ describe('Customer orders utilities', () => {
       paymentMethod: 'online',
       paymentStatus: 'paid',
       addressText: '123 Main St',
+      mapPin: '',
     });
   });
 
