@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { fetchActiveOrderRider, subscribeToRiderLocation } from '../utils/orders';
+import { notifyOrderStatusChange } from '../utils/notifications';
 
 function parseLatLng(mapPin) {
   const raw = String(mapPin || '').trim();
@@ -97,6 +98,7 @@ export default function LiveRiderMap({ orderId, mapPin }) {
   const animFrameRef = useRef(null);
   const lastRouteFetchRef = useRef({ lat: null, lng: null, ts: 0 });
   const userPannedRef = useRef(false);
+  const arrivedNotifiedRef = useRef(false);
 
   const customerCoords = useMemo(() => parseLatLng(mapPin), [mapPin]);
 
@@ -106,6 +108,10 @@ export default function LiveRiderMap({ orderId, mapPin }) {
     const load = async () => {
       const data = await fetchActiveOrderRider(orderId);
       if (active && data) {
+        if (data.arrived_at && !arrivedNotifiedRef.current) {
+          arrivedNotifiedRef.current = true;
+          notifyOrderStatusChange(orderId, 'rider_arrived');
+        }
         setTracking((prev) => ({ ...prev, ...data }));
       }
     };
@@ -438,22 +444,36 @@ export default function LiveRiderMap({ orderId, mapPin }) {
             <div className="flex items-center justify-between gap-2">
               <div>
                 <p className="text-[10px] font-bold tracking-wider text-[#1B7F3B] uppercase">
-                  {etaSummary?.arrived ? 'Arrival Imminent' : 'Estimated Arrival'}
+                  {tracking?.arrived_at
+                    ? 'Rider Has Arrived!'
+                    : etaSummary?.arrived
+                    ? 'Arrival Imminent'
+                    : 'Estimated Arrival'}
                 </p>
                 <p className="font-heading text-base leading-tight font-extrabold text-[#143D22]">
-                  {etaSummary ? etaSummary.etaLabel : 'On the way'}
+                  {tracking?.arrived_at
+                    ? 'Waiting at your gate'
+                    : etaSummary
+                    ? etaSummary.etaLabel
+                    : 'On the way'}
                 </p>
               </div>
               <span className="inline-flex items-center gap-1 rounded-full bg-[#143D22] px-2.5 py-1 text-[10px] font-extrabold text-[#F59E0B]">
                 <Sparkles className="h-3 w-3" aria-hidden="true" />
-                <span>{etaSummary ? etaSummary.distanceLabel : 'GPS Active'}</span>
+                <span>
+                  {tracking?.arrived_at
+                    ? 'Arrived ✓'
+                    : etaSummary
+                    ? etaSummary.distanceLabel
+                    : 'GPS Active'}
+                </span>
               </span>
             </div>
             {etaSummary && (
               <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-emerald-100">
                 <div
                   className="h-full rounded-full bg-gradient-to-r from-[#1B7F3B] to-[#F59E0B] transition-all duration-700"
-                  style={{ width: `${etaSummary.progressPct}%` }}
+                  style={{ width: `${tracking?.arrived_at ? 100 : etaSummary.progressPct}%` }}
                 />
               </div>
             )}
@@ -477,6 +497,21 @@ export default function LiveRiderMap({ orderId, mapPin }) {
 
       {/* Bottom Sheet Section (PIN + Concierge Rider) */}
       <div className={fullscreen ? 'space-y-3 bg-[#143D22] p-4 pb-6' : 'space-y-3 pt-3'}>
+        {tracking?.arrived_at && (
+          <div
+            role="status"
+            className="flex items-center gap-2.5 rounded-2xl border border-amber-300/60 bg-[#F59E0B] px-3.5 py-2.5 text-[#143D22] shadow-md"
+          >
+            <ShieldCheck className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <div className="text-xs">
+              <p className="font-extrabold">Rider Has Arrived at Your Doorstep!</p>
+              <p className="text-[11px] font-semibold">
+                Please share your 4-digit PIN below to collect your order.
+              </p>
+            </div>
+          </div>
+        )}
+
         {otpDigits.length === 4 && (
           <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#F59E0B]/35 bg-white/10 px-3.5 py-3 backdrop-blur-sm">
             <div className="flex items-center gap-2.5">

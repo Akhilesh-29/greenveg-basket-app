@@ -14,6 +14,10 @@ const STATUS_MESSAGES = {
     title: 'Out for Delivery!',
     body: 'Your order {orderId} is on the way.',
   },
+  rider_arrived: {
+    title: 'Rider Has Arrived!',
+    body: 'Your delivery partner is at your gate for {orderId}. Share your 4-digit PIN.',
+  },
   delivered: {
     title: 'Order Delivered',
     body: 'Order {orderId} delivered. Enjoy your fresh produce!',

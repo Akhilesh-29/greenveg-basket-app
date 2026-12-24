@@ -495,6 +495,11 @@ export default function App() {
     const unsubscribe = subscribeToOrders((payload) => {
       const changedId = payload.new?.order_id;
       const nextStatus = payload.new?.status;
+      if (changedId && payload.new?.arrived_at && !payload.old?.arrived_at) {
+        if (orderHistory.some((o) => o.orderId === changedId)) {
+          notifyOrderStatusChange(changedId, 'rider_arrived');
+        }
+      }
       if (changedId && nextStatus) {
         setLiveStatuses((prev) => {
           if (prev[changedId] !== nextStatus && orderHistory.some((o) => o.orderId === changedId)) {
