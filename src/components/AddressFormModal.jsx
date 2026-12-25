@@ -146,7 +146,7 @@ export default function AddressFormModal({
                 ? 'Edit Address'
                 : step === 'map'
                 ? 'Pin Delivery Location'
-                : 'Add Delivery Address'}
+                : 'Add Address Details'}
             </h3>
           </div>
           <button
@@ -259,27 +259,53 @@ export default function AddressFormModal({
           </div>
         )}
 
-        {/* STEP 2: Remaining Address Details + Receiver Name & Phone */}
+        {/* STEP 2: Zepto-Style Add Address Details + Receiver Name & Phone */}
         {step === 'details' && (
           <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-            {/* Pinned Location Summary or Pin on Map shortcut */}
+            {/* Compact Rounded Map Card + Locality Row with Change button */}
             {coords ? (
-              <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-100 bg-[#E8F5EC]/60 px-3 py-2.5 text-xs">
-                <div className="min-w-0">
-                  <p className="text-[10px] font-extrabold text-[#1B7F3B] uppercase">
-                    Pinned Location
-                  </p>
-                  <p className="truncate font-bold text-[#143D22]">
-                    {detectedAddress || `${coords.lat}, ${coords.lng}`}
-                  </p>
+              <div className="space-y-3">
+                <div className="relative h-44 overflow-hidden rounded-2xl border border-gray-200 bg-[#F3F5F3]">
+                  <DraggableMapPicker
+                    lat={coords.lat}
+                    lng={coords.lng}
+                    onChange={handleMapPinAdjust}
+                  />
+                  <button
+                    type="button"
+                    onClick={handleUseGps}
+                    disabled={locating}
+                    aria-label="Re-center GPS location"
+                    className="absolute top-3 right-3 z-[400] flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 bg-white text-[#143D22] shadow-md active:scale-95"
+                  >
+                    <LocateFixed className={`h-4 w-4 ${locating ? 'animate-spin text-[#1B7F3B]' : ''}`} />
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setStep('map')}
-                  className="shrink-0 rounded-lg bg-white px-2.5 py-1 text-[11px] font-extrabold text-[#1B7F3B] shadow-xs"
-                >
-                  Move Pin
-                </button>
+
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-1.5 truncate font-heading text-sm font-extrabold text-[#143D22]">
+                      <MapPin className="h-4 w-4 shrink-0 text-[#1B7F3B]" aria-hidden="true" />
+                      <span className="truncate">
+                        {street || 'Pinned Location'}
+                      </span>
+                    </p>
+                    <p className="mt-0.5 truncate pl-5.5 text-xs text-gray-500">
+                      {resolvingAddress
+                        ? 'Updating pinned address...'
+                        : detectedAddress || `${coords.lat}, ${coords.lng}`}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setStep('map')}
+                    className="shrink-0 rounded-xl border border-[#1B7F3B] bg-white px-3.5 py-1.5 text-xs font-extrabold text-[#1B7F3B] active:scale-95"
+                  >
+                    Change
+                  </button>
+                </div>
+
+                <div className="border-t border-dashed border-gray-200" />
               </div>
             ) : (
               <button
@@ -293,11 +319,8 @@ export default function AddressFormModal({
               </button>
             )}
 
-            {/* Flat / House No */}
-            <div>
-              <label htmlFor="addr-house" className="block text-xs font-bold text-[#143D22]">
-                Flat / House No. &amp; Floor *
-              </label>
+            <div className="space-y-2.5">
+              <p className="text-xs font-extrabold text-[#143D22]">Add address</p>
               <input
                 id="addr-house"
                 type="text"
@@ -306,16 +329,10 @@ export default function AddressFormModal({
                   setHouse(e.target.value);
                   setError('');
                 }}
-                placeholder="e.g., Flat 204, 2nd Floor, Green Residency"
-                className="mt-1 min-h-[42px] w-full rounded-xl border border-gray-200 bg-[#FAFAF7] px-3.5 py-2 text-sm text-gray-900 focus:border-[#1B7F3B] focus:bg-white focus:outline-none"
+                placeholder="House No. & Floor *"
+                aria-label="House No. and Floor"
+                className="min-h-[46px] w-full rounded-xl border border-gray-200 bg-[#FAFAF7] px-3.5 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 focus:border-[#1B7F3B] focus:bg-white focus:outline-none"
               />
-            </div>
-
-            {/* Street / Landmark */}
-            <div>
-              <label htmlFor="addr-street" className="block text-xs font-bold text-[#143D22]">
-                Street / Cross / Landmark
-              </label>
               <input
                 id="addr-street"
                 type="text"
@@ -324,8 +341,9 @@ export default function AddressFormModal({
                   setStreet(e.target.value);
                   setError('');
                 }}
-                placeholder="e.g., 1st Main, 5th Cross, Near Park"
-                className="mt-1 min-h-[42px] w-full rounded-xl border border-gray-200 bg-[#FAFAF7] px-3.5 py-2 text-sm text-gray-900 focus:border-[#1B7F3B] focus:bg-white focus:outline-none"
+                placeholder="Building, Block & Landmark (Optional)"
+                aria-label="Building, Block and Landmark"
+                className="min-h-[46px] w-full rounded-xl border border-gray-200 bg-[#FAFAF7] px-3.5 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 focus:border-[#1B7F3B] focus:bg-white focus:outline-none"
               />
             </div>
 
