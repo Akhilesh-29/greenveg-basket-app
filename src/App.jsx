@@ -965,6 +965,8 @@ export default function App() {
       {addressModalOpen && (
         <AddressFormModal
           initialAddress={editingAddress}
+          defaultReceiverName={profile.name}
+          defaultReceiverPhone={profile.phone}
           onSave={handleSaveAddress}
           onClose={() => {
             setAddressModalOpen(false);

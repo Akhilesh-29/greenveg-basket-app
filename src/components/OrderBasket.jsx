@@ -115,6 +115,8 @@ export default function OrderBasket({
     if (activeAddress) {
       setCustomerAddress(formatAddressText(activeAddress));
       setMapPin(activeAddress.mapPin || '');
+      if (activeAddress.receiverName) setCustomerName(activeAddress.receiverName);
+      if (activeAddress.receiverPhone) setCustomerPhone(activeAddress.receiverPhone);
       setErrors((prev) => ({ ...prev, address: undefined }));
     }
   }
