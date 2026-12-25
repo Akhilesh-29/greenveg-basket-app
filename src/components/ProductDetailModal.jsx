@@ -272,9 +272,9 @@ export default function ProductDetailModal({
     >
       {/* Scrollable Body */}
       <div className="flex-1 overflow-y-auto pb-28">
-        {/* Hero Image Stage */}
-        <div className="relative bg-gradient-to-b from-[#F1F5F1] to-[#F7F9F7] px-4 pt-3 pb-8">
-          <div className="mb-1 flex items-center justify-between">
+        {/* Flagship Hero Image Stage */}
+        <div className="relative bg-gradient-to-b from-[#EFF5F0] to-[#F7F9F7] px-4 pt-3 pb-7">
+          <div className="mb-2 flex items-center justify-between">
             <button
               type="button"
               onClick={onClose}
@@ -314,7 +314,7 @@ export default function ProductDetailModal({
             </div>
           </div>
 
-          <div className="relative mx-auto h-60 w-full max-w-[300px]">
+          <div className="relative mx-auto aspect-square w-full max-w-[300px] overflow-hidden rounded-3xl border border-black/5 bg-white shadow-sm">
             <div
               ref={carouselRef}
               onScroll={(e) => {
@@ -330,28 +330,33 @@ export default function ProductDetailModal({
               {(gallery.length > 0 ? gallery : [product.image]).map((imgSrc, idx) => (
                 <div
                   key={`${imgSrc}-${idx}`}
-                  className="flex h-full w-full shrink-0 snap-center items-center justify-center"
+                  className="flex h-full w-full shrink-0 snap-center items-center justify-center p-3"
                 >
                   <img
                     src={imgSrc}
                     alt={`${product.name} ${idx + 1}`}
-                    className="h-full w-full object-contain p-2 mix-blend-multiply"
+                    className="h-full w-full object-contain"
                   />
                 </div>
               ))}
             </div>
             {product.badge && product.inStock && (
-              <span className="absolute top-1 left-0 rounded-lg bg-[#1B7F3B] px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide text-white uppercase shadow-xs">
+              <span className="absolute top-3 left-3 rounded-lg bg-[#1B7F3B] px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide text-white uppercase shadow-xs">
                 {product.badge}
               </span>
             )}
             {product.isImported && (
-              <span className="absolute top-1 right-0 rounded-lg bg-indigo-600 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide text-white uppercase shadow-xs">
+              <span className="absolute top-3 right-3 rounded-lg bg-indigo-600 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide text-white uppercase shadow-xs">
                 IMPORTED
               </span>
             )}
+            {gallery.length > 1 && (
+              <span className="absolute right-3 bottom-3 rounded-full bg-black/65 px-2.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-xs">
+                {slideIdx + 1} / {gallery.length}
+              </span>
+            )}
             {!product.inStock && (
-              <span className="absolute inset-x-4 bottom-2 inline-flex items-center justify-center gap-1 rounded-lg bg-gray-900/85 px-2 py-1 text-xs font-bold text-white uppercase">
+              <span className="absolute inset-x-4 bottom-3 inline-flex items-center justify-center gap-1 rounded-lg bg-gray-900/85 px-2 py-1 text-xs font-bold text-white uppercase">
                 <AlertCircle className="h-3.5 w-3.5" />
                 Out of Stock
               </span>
@@ -359,10 +364,10 @@ export default function ProductDetailModal({
           </div>
 
           {gallery.length > 1 && (
-            <div className="mt-2 flex items-center justify-center gap-1.5">
-              {gallery.map((_, idx) => (
+            <div className="mt-3 flex items-center justify-center gap-2">
+              {gallery.map((thumbSrc, idx) => (
                 <button
-                  key={idx}
+                  key={`${thumbSrc}-thumb-${idx}`}
                   type="button"
                   onClick={() => {
                     setSlideIdx(idx);
@@ -374,10 +379,14 @@ export default function ProductDetailModal({
                     }
                   }}
                   aria-label={`View image ${idx + 1}`}
-                  className={`h-1.5 rounded-full transition-all ${
-                    idx === slideIdx ? 'w-5 bg-[#1B7F3B]' : 'w-1.5 bg-gray-300'
+                  className={`h-12 w-12 overflow-hidden rounded-xl border bg-white p-1 transition-all ${
+                    idx === slideIdx
+                      ? 'border-[#1B7F3B] ring-2 ring-[#1B7F3B]/35 scale-105'
+                      : 'border-gray-200 opacity-75'
                   }`}
-                />
+                >
+                  <img src={thumbSrc} alt="" className="h-full w-full object-contain" />
+                </button>
               ))}
             </div>
           )}

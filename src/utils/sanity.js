@@ -60,14 +60,14 @@ export async function fetchSanityProducts() {
 
   return results.map((item) => {
     const mainImage = item.imageUrl
-      ? `${item.imageUrl}?auto=format&w=640&h=440&fit=crop&q=80`
+      ? `${item.imageUrl}?auto=format&w=800&h=800&fit=max&q=85`
       : DEFAULT_FALLBACK_IMAGE;
     const gallery = Array.isArray(item.galleryUrls) && item.galleryUrls.length > 0
       ? [
           mainImage,
           ...item.galleryUrls
             .filter(Boolean)
-            .map((u) => `${u}?auto=format&w=640&h=440&fit=crop&q=80`),
+            .map((u) => `${u}?auto=format&w=800&h=800&fit=max&q=85`),
         ]
       : [mainImage];
 
