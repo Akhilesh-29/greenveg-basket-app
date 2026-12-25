@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import config from './config';
 import AccountTab from './components/AccountTab';
 import AddressFormModal from './components/AddressFormModal';
+import AddressSelectorModal from './components/AddressSelectorModal';
 import AppHeader from './components/AppHeader';
 import BottomNav from './components/BottomNav';
 import CategoriesTab from './components/CategoriesTab';
@@ -116,6 +117,7 @@ export default function App() {
 
   const [profile, setProfile] = useState(() => loadProfile());
   const [orderHistory, setOrderHistory] = useState(() => loadOrderHistory());
+  const [addressSelectorOpen, setAddressSelectorOpen] = useState(false);
   const [addressModalOpen, setAddressModalOpen] = useState(false);
   const [editingAddress, setEditingAddress] = useState(null);
   const [selectedOrder, setSelectedOrder] = useState(null);
@@ -754,8 +756,7 @@ export default function App() {
             setLoginModalOpen(true);
             return;
           }
-          setEditingAddress(null);
-          setAddressModalOpen(true);
+          setAddressSelectorOpen(true);
         }}
         t={t}
       />
@@ -940,6 +941,24 @@ export default function App() {
           }}
           onClose={() => setSearchOpen(false)}
           t={t}
+        />
+      )}
+
+      {addressSelectorOpen && (
+        <AddressSelectorModal
+          addresses={profile.addresses}
+          activeAddressId={activeAddress?.id || null}
+          onSelectAddress={handleSelectDefaultAddress}
+          onAddNew={() => {
+            setEditingAddress(null);
+            setAddressModalOpen(true);
+          }}
+          onEditAddress={(addr) => {
+            setEditingAddress(addr);
+            setAddressModalOpen(true);
+          }}
+          onDeleteAddress={handleDeleteAddress}
+          onClose={() => setAddressSelectorOpen(false)}
         />
       )}
 
