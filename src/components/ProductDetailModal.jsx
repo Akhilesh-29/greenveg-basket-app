@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
@@ -110,6 +110,7 @@ export default function ProductDetailModal({
   const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
   const [slideIdx, setSlideIdx] = useState(0);
   const [prevProductId, setPrevProductId] = useState(product?.id);
+  const carouselRef = useRef(null);
   const [toast, setToast] = useState('');
   const [openSections, setOpenSections] = useState({
     details: true,
@@ -313,12 +314,32 @@ export default function ProductDetailModal({
             </div>
           </div>
 
-          <div className="relative mx-auto flex h-60 w-full max-w-[300px] items-center justify-center">
-            <img
-              src={gallery[slideIdx] || product.image}
-              alt={product.name}
-              className="h-full w-full object-contain p-2 mix-blend-multiply"
-            />
+          <div className="relative mx-auto h-60 w-full max-w-[300px]">
+            <div
+              ref={carouselRef}
+              onScroll={(e) => {
+                const el = e.currentTarget;
+                if (!el.clientWidth) return;
+                const idx = Math.round(el.scrollLeft / el.clientWidth);
+                if (idx !== slideIdx && idx >= 0 && idx < gallery.length) {
+                  setSlideIdx(idx);
+                }
+              }}
+              className="flex h-full w-full snap-x snap-mandatory overflow-x-auto no-scrollbar"
+            >
+              {(gallery.length > 0 ? gallery : [product.image]).map((imgSrc, idx) => (
+                <div
+                  key={`${imgSrc}-${idx}`}
+                  className="flex h-full w-full shrink-0 snap-center items-center justify-center"
+                >
+                  <img
+                    src={imgSrc}
+                    alt={`${product.name} ${idx + 1}`}
+                    className="h-full w-full object-contain p-2 mix-blend-multiply"
+                  />
+                </div>
+              ))}
+            </div>
             {product.badge && product.inStock && (
               <span className="absolute top-1 left-0 rounded-lg bg-[#1B7F3B] px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide text-white uppercase shadow-xs">
                 {product.badge}
@@ -343,7 +364,15 @@ export default function ProductDetailModal({
                 <button
                   key={idx}
                   type="button"
-                  onClick={() => setSlideIdx(idx)}
+                  onClick={() => {
+                    setSlideIdx(idx);
+                    if (carouselRef.current) {
+                      carouselRef.current.scrollTo({
+                        left: idx * carouselRef.current.clientWidth,
+                        behavior: 'smooth',
+                      });
+                    }
+                  }}
                   aria-label={`View image ${idx + 1}`}
                   className={`h-1.5 rounded-full transition-all ${
                     idx === slideIdx ? 'w-5 bg-[#1B7F3B]' : 'w-1.5 bg-gray-300'
