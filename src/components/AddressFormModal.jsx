@@ -85,7 +85,7 @@ export default function AddressFormModal({
 
   useEffect(() => {
     if (!initialAddress) {
-      handleUseGps();
+      queueMicrotask(() => handleUseGps());
     }
   }, [initialAddress, handleUseGps]);
 
