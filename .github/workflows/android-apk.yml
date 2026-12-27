@@ -11,6 +11,8 @@ jobs:
   build-android:
     name: Build GREENVEG BASKET APK & AAB
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     env:
       KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
 
@@ -113,3 +115,13 @@ jobs:
           name: greenveg-basket-release-apk
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
+
+      - name: Publish Direct Phone Download APK (latest-dev)
+        if: ${{ github.ref == 'refs/heads/main' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-dev
+          name: Latest Customer App APK (Direct Install)
+          body: Direct 1-tap APK download for Android phones (Build ${{ github.run_number }}).
+          files: android/app/build/outputs/apk/release/app-release.apk
+          make_latest: true
