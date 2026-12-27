@@ -43,29 +43,37 @@ Deno.serve(async (req) => {
 
     const event = JSON.parse(rawBody);
     const eventType = event?.event;
-    if (eventType !== 'payment.captured' && eventType !== 'order.paid') {
+    if (
+      eventType !== 'payment.captured' &&
+      eventType !== 'order.paid' &&
+      eventType !== 'payment_link.paid'
+    ) {
       return new Response(JSON.stringify({ ok: true, ignored: eventType }), { status: 200 });
     }
 
     const paymentEntity = event?.payload?.payment?.entity;
+    const paymentLinkEntity = event?.payload?.payment_link?.entity;
     const razorpayOrderId = paymentEntity?.order_id;
     const razorpayPaymentId = paymentEntity?.id;
-    const orderId = paymentEntity?.notes?.order_id;
+    const orderId = paymentLinkEntity?.notes?.order_id || paymentEntity?.notes?.order_id;
+    const isPodQr = paymentLinkEntity?.notes?.pod_mode === 'upi_qr';
 
-    if (!razorpayOrderId || !razorpayPaymentId) {
+    if (!razorpayPaymentId || (!razorpayOrderId && !orderId)) {
       return new Response(JSON.stringify({ ok: true }), { status: 200 });
     }
 
     const supabase = createClient(supabaseUrl, serviceKey);
     const now = new Date().toISOString();
 
-    await supabase
-      .from('payment_transactions')
-      .update({
-        gateway_payment_id: razorpayPaymentId,
-        status: 'captured',
-      })
-      .eq('gateway_order_id', razorpayOrderId);
+    if (razorpayOrderId) {
+      await supabase
+        .from('payment_transactions')
+        .update({
+          gateway_payment_id: razorpayPaymentId,
+          status: 'captured',
+        })
+        .eq('gateway_order_id', razorpayOrderId);
+    }
 
     if (orderId) {
       await supabase
@@ -74,6 +82,15 @@ Deno.serve(async (req) => {
           payment_status: 'paid',
           gateway_payment_id: razorpayPaymentId,
           paid_at: now,
+          ...(isPodQr
+            ? {
+                pod_collection_mode: 'upi_qr',
+                pod_upi_ref: razorpayPaymentId,
+                cod_collected_amount: 0,
+                cod_settled: true,
+                cod_settled_at: now,
+              }
+            : {}),
         })
         .eq('order_id', orderId);
     }
