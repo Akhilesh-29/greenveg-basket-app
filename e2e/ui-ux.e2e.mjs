@@ -72,6 +72,7 @@ for (const vp of VIEWPORTS) {
     // Wait for initial product cards or Add buttons to appear
     const addBtn = page.getByRole('button', { name: /^Add /i }).first();
     await expect(addBtn).toBeVisible({ timeout: 15000 });
+    await page.waitForTimeout(400);
 
     // Dismiss optional Phone OTP Login modal if it auto-opens (test its layout first!)
     const loginDialog = page.getByRole('dialog', { name: /Phone OTP Login/i });

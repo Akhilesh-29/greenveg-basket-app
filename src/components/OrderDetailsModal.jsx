@@ -19,6 +19,7 @@ import {
   ORDER_STATUS_BADGE,
   ORDER_STATUS_STEPS,
   PAYMENT_STATUS_BADGE,
+  PICKUP_STATUS_STEPS,
 } from '../utils/orders';
 import { createSupportTicket } from '../utils/support';
 import LiveRiderMap from './LiveRiderMap';
@@ -57,7 +58,9 @@ export default function OrderDetailsModal({
   const badge = ORDER_STATUS_BADGE[status] || ORDER_STATUS_BADGE.pending;
   const isActive = ['pending', 'confirmed', 'packing', 'out_for_delivery'].includes(status);
   const canCancel = status === 'pending' && isSupabaseConfigured() && Boolean(onCancelOrder);
-  const currentStepIdx = ORDER_STATUS_STEPS.findIndex((s) => s.key === status);
+  const statusSteps =
+    order.fulfillmentType === 'pickup' ? PICKUP_STATUS_STEPS : ORDER_STATUS_STEPS;
+  const currentStepIdx = statusSteps.findIndex((s) => s.key === status);
 
   const handleConfirmCancel = async () => {
     setCancelling(true);
@@ -133,14 +136,29 @@ export default function OrderDetailsModal({
           <LiveRiderMap orderId={order.orderId} mapPin={order.mapPin} />
         )}
 
+        {/* Counter Pickup Pass (for active Store Pickup orders) */}
+        {isActive && order.fulfillmentType === 'pickup' && (
+          <div className="mt-4 rounded-2xl bg-gradient-to-r from-[#0D3B20] to-[#1B7F3B] p-4 text-center text-white shadow-sm">
+            <p className="text-[10px] font-extrabold tracking-widest text-white/80 uppercase">
+              Counter Pickup Pass
+            </p>
+            <p className="mt-1 font-heading text-lg font-extrabold tracking-wider text-[#FDE68A]">
+              {order.orderId}
+            </p>
+            <p className="mt-0.5 text-[11px] text-white/90">
+              Show this code at the pickup counter
+            </p>
+          </div>
+        )}
+
         {/* Live Status Stepper (for active orders) */}
         {isActive && (
           <div className="mt-4 rounded-2xl border border-[#1B7F3B]/20 bg-white p-4 shadow-xs">
             <p className="mb-3 text-xs font-extrabold tracking-wide text-[#143D22] uppercase">
-              Live Order Progress
+              {order.fulfillmentType === 'pickup' ? 'Live Pickup Progress' : 'Live Order Progress'}
             </p>
             <div className="space-y-2.5">
-              {ORDER_STATUS_STEPS.map((step, idx) => {
+              {statusSteps.map((step, idx) => {
                 const isDone = currentStepIdx >= idx;
                 const isCurrent = step.key === status;
                 return (

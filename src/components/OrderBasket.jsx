@@ -24,6 +24,7 @@ import {
   createInAppOrder,
   isSupabaseConfigured,
   ORDER_STATUS_STEPS,
+  PICKUP_STATUS_STEPS,
   subscribeToOrders,
 } from '../utils/orders';
 import { isOnlinePaymentConfigured, startRazorpayCheckout } from '../utils/payments';
@@ -83,6 +84,7 @@ export default function OrderBasket({
   const [submitError, setSubmitError] = useState('');
   const [liveStatus, setLiveStatus] = useState('pending');
   const [paymentMethod, setPaymentMethod] = useState('cod');
+  const [pickupMode, setPickupMode] = useState('Self Pickup');
   const supabaseEnabled = isSupabaseConfigured();
   const onlinePayReady = isOnlinePaymentConfigured();
 
@@ -206,7 +208,10 @@ export default function OrderBasket({
       addressText: customerAddress.trim(),
       mapPin,
       preferredSlot,
-      notes: notes.trim(),
+      notes:
+        fulfillmentType === 'pickup'
+          ? `[Pickup: ${pickupMode}] ${notes.trim()}`.trim()
+          : notes.trim(),
     };
 
     try {
@@ -267,30 +272,48 @@ export default function OrderBasket({
   };
 
   if (orderSubmitted) {
+    const isPickupOrder = (submittedSummary?.fulfillmentType || fulfillmentType) === 'pickup';
+    const steps = isPickupOrder ? PICKUP_STATUS_STEPS : ORDER_STATUS_STEPS;
     return (
       <section id="order-basket" className="mx-auto max-w-4xl px-3 pt-4 pb-28">
         <div className="rounded-3xl border border-gray-100 bg-white p-6 text-center shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
-          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#E8F5EC] text-[#1B7F3B]">
-            <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
-          </span>
-          <p className="mt-3 text-xs font-extrabold tracking-wider text-[#1B7F3B] uppercase">
-            Order Reference: {submittedSummary?.orderId || orderId}
-          </p>
-          <h2 className="mt-1 font-heading text-xl font-extrabold text-[#143D22]">
-            Order Placed Successfully!
-          </h2>
-          <p className="mt-1.5 text-xs leading-relaxed text-gray-600">
-            Your order has been sent directly to our store. Pay via Cash or UPI on delivery/pickup.
-          </p>
+          {isPickupOrder ? (
+            <div className="rounded-2xl bg-gradient-to-br from-[#0D3B20] to-[#1B7F3B] p-5 text-white shadow-md">
+              <p className="text-[10px] font-extrabold tracking-widest text-white/80 uppercase">
+                Counter Pickup Pass
+              </p>
+              <p className="mt-1 font-heading text-2xl font-extrabold tracking-wider text-[#FDE68A]">
+                {submittedSummary?.orderId || orderId}
+              </p>
+              <p className="mt-1 text-xs text-white/90">
+                Show this code at the store counter · {submittedSummary?.preferredSlot || preferredSlot}
+              </p>
+            </div>
+          ) : (
+            <>
+              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#E8F5EC] text-[#1B7F3B]">
+                <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
+              </span>
+              <p className="mt-3 text-xs font-extrabold tracking-wider text-[#1B7F3B] uppercase">
+                Order Reference: {submittedSummary?.orderId || orderId}
+              </p>
+              <h2 className="mt-1 font-heading text-xl font-extrabold text-[#143D22]">
+                Order Placed Successfully!
+              </h2>
+              <p className="mt-1.5 text-xs leading-relaxed text-gray-600">
+                Your order has been sent directly to our store.
+              </p>
+            </>
+          )}
 
           {supabaseEnabled && (
             <div className="mt-5 rounded-2xl border border-[#1B7F3B]/15 bg-[#FAFAF7] p-4 text-left">
               <p className="mb-3 text-xs font-extrabold tracking-wide text-[#143D22] uppercase">
-                Live Order Status
+                {isPickupOrder ? 'Live Pickup Status' : 'Live Order Status'}
               </p>
               <div className="space-y-2.5">
-                {ORDER_STATUS_STEPS.map((step, idx) => {
-                  const currentIdx = ORDER_STATUS_STEPS.findIndex(
+                {steps.map((step, idx) => {
+                  const currentIdx = steps.findIndex(
                     (s) => s.key === liveStatus
                   );
                   const isDone = currentIdx >= idx;
@@ -689,21 +712,56 @@ export default function OrderBasket({
             {errors.address && <p className="mt-1 text-[11px] text-red-600">{errors.address}</p>}
           </div>
         ) : (
-          <div className="rounded-xl border border-[#1B7F3B]/15 bg-[#FAFAF7] p-3 text-xs text-gray-700">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <span className="font-bold text-[#143D22]">Pickup from: </span>
-                {config.address.full}
+          <div className="space-y-3">
+            <div className="rounded-2xl border border-[#1B7F3B]/30 bg-gradient-to-br from-[#F0FDF4] to-white p-3.5 text-xs text-gray-700">
+              <div className="mb-2 flex flex-wrap items-center gap-1.5">
+                <span className="rounded-full bg-[#1B7F3B] px-2.5 py-0.5 text-[10px] font-extrabold text-white">
+                  ● OPEN · Ready in 10–15m
+                </span>
+                <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-900">
+                  ₹0 Fee · No Min Order
+                </span>
               </div>
-              <a
-                href={config.googleMapsLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#E8F5EC] px-2.5 py-1 text-[11px] font-bold text-[#1B7F3B]"
-              >
-                <span>Directions</span>
-                <ExternalLink className="h-3 w-3" aria-hidden="true" />
-              </a>
+              <p className="font-heading text-sm font-extrabold text-[#143D22]">
+                {config.businessName} Store
+              </p>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-gray-600">
+                {config.address.full}
+              </p>
+              <div className="mt-2.5 flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold text-[#1B7F3B]">
+                  {config.timings?.storeHours || '6:30 AM – 9:30 PM'}
+                </span>
+                <a
+                  href={config.googleMapsLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#1B7F3B] bg-white px-3 py-1.5 text-[11px] font-extrabold text-[#1B7F3B]"
+                >
+                  <span>Directions</span>
+                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                </a>
+              </div>
+            </div>
+
+            <div>
+              <p className="mb-1.5 text-[11px] font-bold text-gray-600">Who Is Picking Up?</p>
+              <div className="flex flex-wrap gap-1.5">
+                {['Self Pickup', 'Someone Else', 'Curbside / Wait Outside'].map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setPickupMode(mode)}
+                    className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                      pickupMode === mode
+                        ? 'bg-[#1B7F3B] text-white'
+                        : 'border border-gray-200 bg-[#FAFAF7] text-gray-700'
+                    }`}
+                  >
+                    {mode}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         )}

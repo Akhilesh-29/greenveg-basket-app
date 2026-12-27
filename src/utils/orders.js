@@ -23,6 +23,14 @@ export const ORDER_STATUS_STEPS = [
   { key: 'delivered', label: 'Delivered', desc: 'Enjoy your fresh produce!' },
 ];
 
+export const PICKUP_STATUS_STEPS = [
+  { key: 'pending', label: 'Order Placed', desc: 'Received at store' },
+  { key: 'confirmed', label: 'Confirmed', desc: 'Store accepted your pickup' },
+  { key: 'packing', label: 'Packing Fresh', desc: 'Handpicking your items' },
+  { key: 'out_for_delivery', label: 'Ready at Counter', desc: 'Bag sealed & waiting for you' },
+  { key: 'delivered', label: 'Picked Up', desc: 'Enjoy your fresh produce!' },
+];
+
 export const ORDER_STATUS_BADGE = {
   pending: { label: 'Order Placed', bg: 'bg-amber-100', text: 'text-amber-800' },
   confirmed: { label: 'Confirmed', bg: 'bg-blue-100', text: 'text-blue-800' },
