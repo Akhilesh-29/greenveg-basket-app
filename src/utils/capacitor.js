@@ -53,6 +53,11 @@ export function openExternalUrl(href) {
   window.open(href, '_system', 'noopener,noreferrer');
 }
 
+function applyStatusBarTheme() {
+  StatusBar.setBackgroundColor({ color: '#062315' }).catch(() => {});
+  StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
+}
+
 /**
  * Initializes Capacitor native integrations (StatusBar, SplashScreen, external link routing).
  * Safe to call on web — no-ops when not running inside a native container.
@@ -63,9 +68,12 @@ export function initCapacitor({ onResume, onBackButton } = {}) {
     return () => {};
   }
 
-  StatusBar.setBackgroundColor({ color: '#1B7F3B' }).catch(() => {});
-  StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
+  applyStatusBarTheme();
   SplashScreen.hide().catch(() => {});
+
+  const colorSchemeQuery = window.matchMedia?.('(prefers-color-scheme: dark)');
+  const handleColorSchemeChange = () => applyStatusBarTheme();
+  colorSchemeQuery?.addEventListener?.('change', handleColorSchemeChange);
 
   const handleDocumentClick = (event) => {
     const anchor = event.target?.closest?.('a[href]');
@@ -81,13 +89,14 @@ export function initCapacitor({ onResume, onBackButton } = {}) {
   document.addEventListener('click', handleDocumentClick, true);
 
   let stateHandle = null;
-  if (onResume) {
-    CapApp.addListener('appStateChange', ({ isActive }) => {
-      if (isActive) onResume();
-    }).then((handle) => {
-      stateHandle = handle;
-    });
-  }
+  CapApp.addListener('appStateChange', ({ isActive }) => {
+    if (isActive) {
+      applyStatusBarTheme();
+      onResume?.();
+    }
+  }).then((handle) => {
+    stateHandle = handle;
+  });
 
   let backListenerHandle = null;
   if (onBackButton) {
@@ -103,6 +112,7 @@ export function initCapacitor({ onResume, onBackButton } = {}) {
 
   return () => {
     document.removeEventListener('click', handleDocumentClick, true);
+    colorSchemeQuery?.removeEventListener?.('change', handleColorSchemeChange);
     stateHandle?.remove?.();
     backListenerHandle?.remove?.();
   };
