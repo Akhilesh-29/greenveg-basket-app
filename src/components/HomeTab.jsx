@@ -689,9 +689,9 @@ export default function HomeTab({
                   )}
                 </div>
 
-                <div className="flex gap-2.5 overflow-x-auto p-3 no-scrollbar">
+                <div className="flex items-stretch gap-2.5 overflow-x-auto p-3 no-scrollbar">
                   {festiveItems.map((product) => (
-                    <div key={product.id} className="w-36 shrink-0">
+                    <div key={product.id} className="flex w-36 shrink-0">
                       <ProductCard
                         product={product}
                         qty={getQty(product.id)}
@@ -724,9 +724,9 @@ export default function HomeTab({
                 </span>
               </div>
 
-              <div className="flex gap-2.5 overflow-x-auto pb-1 no-scrollbar">
+              <div className="flex items-stretch gap-2.5 overflow-x-auto pb-1 no-scrollbar">
                 {buyAgainProducts.map((product) => (
-                  <div key={product.id} className="w-36 shrink-0">
+                  <div key={product.id} className="flex w-36 shrink-0">
                     <ProductCard
                       product={product}
                       qty={getQty(product.id)}
@@ -818,9 +818,9 @@ export default function HomeTab({
                   </button>
                 </div>
 
-                <div className="flex gap-2.5 overflow-x-auto pb-1 no-scrollbar">
+                <div className="flex items-stretch gap-2.5 overflow-x-auto pb-1 no-scrollbar">
                   {shelfItems.map((product) => (
-                    <div key={product.id} className="w-36 shrink-0">
+                    <div key={product.id} className="flex w-36 shrink-0">
                       <ProductCard
                         product={product}
                         qty={getQty(product.id)}

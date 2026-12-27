@@ -21,7 +21,7 @@ export default function ProductCard({
 
   return (
     <article
-      className={`flex flex-col justify-between overflow-hidden rounded-2xl border bg-white transition ${
+      className={`flex h-full w-full flex-col justify-between overflow-hidden rounded-2xl border bg-white transition ${
         outOfStock
           ? 'border-gray-200/80 opacity-65'
           : 'border-gray-100 shadow-[0_2px_12px_rgba(0,0,0,0.04)] active:scale-[0.985]'
@@ -70,16 +70,16 @@ export default function ProductCard({
           onClick={() => onSelectProduct && onSelectProduct(product)}
           className={`px-2.5 pt-2 ${onSelectProduct ? 'cursor-pointer' : ''}`}
         >
-          <span className="inline-block rounded bg-[#F2F5F2] px-1.5 py-0.5 text-[10px] font-semibold text-gray-500">
+          <span className="inline-block max-w-full truncate rounded bg-[#F2F5F2] px-1.5 py-0.5 text-[10px] font-semibold text-gray-500">
             {product.unit}
           </span>
-          <h3 className="mt-1 line-clamp-2 font-heading text-[13px] leading-snug font-bold text-[#143D22]">
+          <h3 className="mt-1 h-[2.25rem] overflow-hidden line-clamp-2 font-heading text-[13px] leading-[1.125rem] font-bold text-[#143D22]">
             {product.name}
           </h3>
         </div>
       </div>
 
-      <div className="mt-2 flex items-center justify-between gap-1.5 px-2.5 pb-2.5 pt-1">
+      <div className="mt-auto flex items-center justify-between gap-1.5 px-2.5 pb-2.5 pt-2">
         <div className="flex items-baseline gap-1">
           <span className="font-heading text-sm font-extrabold text-[#143D22] sm:text-base">
             {config.currencySymbol}

@@ -54,8 +54,11 @@ export function openExternalUrl(href) {
 }
 
 function applyStatusBarTheme() {
-  StatusBar.setBackgroundColor({ color: '#062315' }).catch(() => {});
-  StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
+  const isDarkMode = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
+  StatusBar.setStyle({ style: isDarkMode ? Style.Dark : Style.Light }).catch(() => {});
+  if (isDarkMode) {
+    StatusBar.setBackgroundColor({ color: '#062315' }).catch(() => {});
+  }
 }
 
 /**
