@@ -31,6 +31,7 @@ export default function AddressFormModal({
   initialAddress,
   defaultReceiverName = '',
   defaultReceiverPhone = '',
+  mandatory = false,
   onSave,
   onClose,
 }) {
@@ -66,15 +67,15 @@ export default function AddressFormModal({
       const msg = String(err?.message || '').toLowerCase();
       if (err?.code === 'GPS_DISABLED' || msg.includes('not enabled') || msg.includes('disabled')) {
         setGpsError(
-          'Location (GPS) is turned OFF on your phone. Turn on Location and tap Retry, or enter your address manually.'
+          'Location (GPS) is turned OFF on your phone. Turn on Location and tap Retry, or pin your location on the map.'
         );
       } else if (err?.code === 'PERMISSION_DENIED' || err?.code === 1 || msg.includes('denied')) {
         setGpsError(
-          'Location permission is denied. Enable Location in Phone Settings → Apps → GREENVEG BASKET, or enter manually.'
+          'Location permission is denied. Enable Location in Phone Settings → Apps → GREENVEG BASKET, or pin your location on the map.'
         );
       } else {
         setGpsError(
-          'Could not detect your location. Turn on GPS and tap Retry, or enter your address manually.'
+          'Could not detect your location. Turn on GPS and tap Retry, or pin your location on the map.'
         );
       }
       setStep('gps_off');
@@ -82,6 +83,24 @@ export default function AddressFormModal({
       setLocating(false);
     }
   }, []);
+
+  const handleOpenMapFallback = useCallback(async () => {
+    const fallbackLat = '12.978400';
+    const fallbackLng = '77.640800';
+    const current = parseCoordsFromMapPin(mapPin);
+    const lat = current?.lat || fallbackLat;
+    const lng = current?.lng || fallbackLng;
+    setMapPin(`https://maps.google.com/?q=${lat},${lng}`);
+    setStep('map');
+    setResolvingAddress(true);
+    try {
+      const geo = await reverseGeocode(lat, lng);
+      if (geo?.displayName) setDetectedAddress(geo.displayName);
+      if (geo?.street) setStreet((prev) => prev || geo.street);
+    } finally {
+      setResolvingAddress(false);
+    }
+  }, [mapPin]);
 
   useEffect(() => {
     if (!initialAddress) {
@@ -104,8 +123,13 @@ export default function AddressFormModal({
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!house.trim() && !street.trim()) {
-      setError('Please enter your flat / house number or street.');
+    if (!mapPin.trim() || !parseCoordsFromMapPin(mapPin)) {
+      setError('Please drop your delivery pin on the map first so our rider can reach you.');
+      handleOpenMapFallback();
+      return;
+    }
+    if (!house.trim()) {
+      setError('Please enter your Flat / House / Shop number.');
       return;
     }
 
@@ -149,14 +173,16 @@ export default function AddressFormModal({
                 : 'Add Address Details'}
             </h3>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close address form"
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-gray-600"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
+          {!mandatory && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close address form"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-gray-600"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
         </div>
 
         {/* STEP 0A: Auto-locating */}
@@ -171,10 +197,10 @@ export default function AddressFormModal({
             </p>
             <button
               type="button"
-              onClick={() => setStep('details')}
+              onClick={handleOpenMapFallback}
               className="mt-5 text-xs font-bold text-[#1B7F3B] underline"
             >
-              Skip &amp; enter address manually
+              Pick location on map instead
             </button>
           </div>
         )}
@@ -186,11 +212,11 @@ export default function AddressFormModal({
               <MapPinOff className="h-6 w-6" aria-hidden="true" />
             </span>
             <h4 className="mt-3 font-heading text-sm font-extrabold text-[#143D22]">
-              Device Location is Off
+              Enable Device Location
             </h4>
             <p className="mt-1 text-xs leading-relaxed text-gray-600">
               {gpsError ||
-                'Turn on your device Location (GPS) to fetch your exact address automatically, or enter your address manually.'}
+                'Turn on your device Location (GPS) so our rider gets your exact doorstep pin, or drop your pin on the map.'}
             </p>
             <div className="mt-4 flex flex-col gap-2">
               <button
@@ -208,10 +234,11 @@ export default function AddressFormModal({
               </button>
               <button
                 type="button"
-                onClick={() => setStep('details')}
-                className="inline-flex min-h-[42px] w-full items-center justify-center rounded-xl border border-gray-300 bg-white px-4 text-xs font-bold text-[#143D22]"
+                onClick={handleOpenMapFallback}
+                className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#1B7F3B]/30 bg-white px-4 text-xs font-bold text-[#143D22]"
               >
-                Add Address Manually
+                <MapPin className="h-3.5 w-3.5 text-[#1B7F3B]" aria-hidden="true" />
+                <span>Pin Location on Map</span>
               </button>
             </div>
           </div>

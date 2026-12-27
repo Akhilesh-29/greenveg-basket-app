@@ -124,9 +124,11 @@ export default function App() {
   const [liveStatuses, setLiveStatuses] = useState({});
   const [reorderNotice, setReorderNotice] = useState('');
   const [session, setSession] = useState(null);
+  const [authChecked, setAuthChecked] = useState(() => !isSupabaseConfigured());
   const [loginModalOpen, setLoginModalOpen] = useState(false);
   const [loginMandatory, setLoginMandatory] = useState(false);
   const [wishlistIds, setWishlistIds] = useState(() => loadSavedWishlist());
+  const hasPromptedLocationRef = useRef(false);
 
   const initialCache = useMemo(() => loadSanityCache(), []);
   const [products, setProducts] = useState(initialCache.products || productsData);
@@ -143,6 +145,7 @@ export default function App() {
 
   const navStateRef = useRef({
     addressModalOpen,
+    hasAddresses: profile.addresses.length > 0,
     selectedOrder,
     selectedProduct,
     accountSubView,
@@ -154,6 +157,7 @@ export default function App() {
   useEffect(() => {
     navStateRef.current = {
       addressModalOpen,
+      hasAddresses: profile.addresses.length > 0,
       selectedOrder,
       selectedProduct,
       accountSubView,
@@ -322,6 +326,7 @@ export default function App() {
           return true;
         }
         if (current.addressModalOpen) {
+          if (!current.hasAddresses) return true;
           setAddressModalOpen(false);
           setEditingAddress(null);
           return true;
@@ -368,6 +373,7 @@ export default function App() {
           // Ignore storage errors
         }
       }
+      setAuthChecked(true);
     });
     const unsubscribeAuth = onAuthStateChange((nextSession) => {
       setSession(nextSession);
@@ -386,6 +392,23 @@ export default function App() {
       cleanupPush();
     };
   }, []);
+
+  // First-time customer onboarding: prompt for GPS & mandatory map pin if no address is saved
+  useEffect(() => {
+    if (
+      authChecked &&
+      !loginModalOpen &&
+      !addressModalOpen &&
+      profile.addresses.length === 0 &&
+      !hasPromptedLocationRef.current
+    ) {
+      hasPromptedLocationRef.current = true;
+      queueMicrotask(() => {
+        setEditingAddress(null);
+        setAddressModalOpen(true);
+      });
+    }
+  }, [authChecked, loginModalOpen, addressModalOpen, profile.addresses.length]);
 
   // Sync cloud profile, addresses & orders when logged in
   useEffect(() => {
@@ -967,6 +990,7 @@ export default function App() {
           initialAddress={editingAddress}
           defaultReceiverName={profile.name}
           defaultReceiverPhone={profile.phone}
+          mandatory={profile.addresses.length === 0 && !editingAddress}
           onSave={handleSaveAddress}
           onClose={() => {
             setAddressModalOpen(false);
