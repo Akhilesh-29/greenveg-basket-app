@@ -36,6 +36,61 @@ export async function sendPhoneOtp(phoneInput) {
   return phone;
 }
 
+export function phoneToAuthEmail(phoneInput) {
+  const normalized = normalizeIndianPhone(phoneInput).replace(/\D/g, '');
+  return `${normalized}@customer.greenvegbasket.in`;
+}
+
+export async function signUpWithPhonePin(phoneInput, pin, fullName = '') {
+  const client = getSupabase();
+  if (!client) throw new Error('Supabase is not configured.');
+
+  const phone = normalizeIndianPhone(phoneInput);
+  const email = phoneToAuthEmail(phoneInput);
+  const { data, error } = await client.auth.signUp({
+    email,
+    password: String(pin || '').trim(),
+    options: {
+      data: {
+        phone,
+        full_name: String(fullName || '').trim(),
+      },
+    },
+  });
+  if (error) {
+    const msg = String(error.message || '').toLowerCase();
+    if (msg.includes('already registered') || msg.includes('already been registered')) {
+      throw new Error('An account already exists with this mobile number. Please Sign In.');
+    }
+    throw error;
+  }
+  if (!data?.session) {
+    throw new Error(
+      "Email confirmation is enabled in Supabase. Turn OFF 'Confirm email' under Authentication → Providers → Email."
+    );
+  }
+  return data;
+}
+
+export async function signInWithPhonePin(phoneInput, pin) {
+  const client = getSupabase();
+  if (!client) throw new Error('Supabase is not configured.');
+
+  const email = phoneToAuthEmail(phoneInput);
+  const { data, error } = await client.auth.signInWithPassword({
+    email,
+    password: String(pin || '').trim(),
+  });
+  if (error) {
+    const msg = String(error.message || '').toLowerCase();
+    if (msg.includes('invalid login credentials')) {
+      throw new Error('Incorrect mobile number or 6-digit PIN.');
+    }
+    throw error;
+  }
+  return data;
+}
+
 export async function verifyPhoneOtp(phoneInput, token) {
   const client = getSupabase();
   if (!client) throw new Error('Supabase is not configured.');
