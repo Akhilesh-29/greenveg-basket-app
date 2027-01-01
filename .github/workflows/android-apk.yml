@@ -15,6 +15,8 @@ jobs:
       contents: write
     env:
       KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
+      FIREBASE_CREDENTIAL_FILE_CONTENT: ${{ secrets.FIREBASE_CREDENTIAL_FILE_CONTENT }}
 
     steps:
       - name: Checkout repository
@@ -127,11 +129,11 @@ jobs:
           make_latest: true
 
       - name: Upload APK to Firebase App Distribution
-        if: ${{ github.ref == 'refs/heads/main' && secrets.FIREBASE_APP_ID != '' && secrets.FIREBASE_CREDENTIAL_FILE_CONTENT != '' }}
+        if: ${{ github.ref == 'refs/heads/main' && env.FIREBASE_APP_ID != '' && env.FIREBASE_CREDENTIAL_FILE_CONTENT != '' }}
         uses: wzieba/Firebase-Distribution-Github-Action@v1
         with:
-          appId: ${{ secrets.FIREBASE_APP_ID }}
-          serviceCredentialsFileContent: ${{ secrets.FIREBASE_CREDENTIAL_FILE_CONTENT }}
+          appId: ${{ env.FIREBASE_APP_ID }}
+          serviceCredentialsFileContent: ${{ env.FIREBASE_CREDENTIAL_FILE_CONTENT }}
           groups: testers
           file: android/app/build/outputs/apk/release/app-release.apk
           releaseNotes: Customer App Build ${{ github.run_number }} (${{ github.sha }})
