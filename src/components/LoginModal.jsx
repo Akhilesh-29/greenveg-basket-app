@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowRight, Eye, EyeOff, Loader2, Lock, ShieldCheck, Smartphone, X } from 'lucide-react';
-import { checkPhoneRegistered, signInWithPhonePin, signUpWithPhonePin } from '../utils/auth';
+import { signInWithPhonePin, signUpWithPhonePin } from '../utils/auth';
 
 /**
  * Simple Phone + 6-Digit PIN Sign In / Create Account modal.
@@ -45,15 +45,6 @@ export default function LoginModal({
     setLoading(true);
     try {
       if (mode === 'signup') {
-        const exists = await checkPhoneRegistered(cleanDigits);
-        if (exists) {
-          setMode('signin');
-          setInfoNotice(
-            'Account already exists with this mobile number! Switched to Sign In — enter your 6-digit PIN.'
-          );
-          setLoading(false);
-          return;
-        }
         const data = await signUpWithPhonePin(cleanDigits, pin.trim(), fullName.trim());
         onSuccess?.(data?.session || null, cleanDigits, fullName.trim());
       } else {
@@ -61,7 +52,15 @@ export default function LoginModal({
         onSuccess?.(data?.session || null, cleanDigits, '');
       }
     } catch (err) {
-      setError(err?.message || 'Unable to sign in right now. Please try again.');
+      const msg = String(err?.message || '');
+      if (mode === 'signup' && msg.toLowerCase().includes('already exists')) {
+        setMode('signin');
+        setInfoNotice(
+          'Account already exists with this mobile number! Enter your 6-digit PIN to Sign In.'
+        );
+      } else {
+        setError(msg || 'Unable to sign in right now. Please try again.');
+      }
     } finally {
       setLoading(false);
     }
