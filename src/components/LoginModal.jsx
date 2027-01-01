@@ -64,8 +64,13 @@ export default function LoginModal({
       setResendTimer(30);
     } catch (err) {
       const msg = String(err?.message || '');
-      if (msg.toLowerCase().includes('provider') || msg.toLowerCase().includes('sms')) {
+      const lower = msg.toLowerCase();
+      if (lower.includes('rate limit') || lower.includes('too many') || err?.status === 429) {
+        setError('Too many OTP requests right now. Please wait a minute and try again.');
+      } else if (lower.includes('unsupported phone provider') || lower.includes('not enabled')) {
         setError('SMS OTP is not enabled on the server yet.');
+      } else if (lower.includes('provider') || lower.includes('sms')) {
+        setError('Could not send OTP to this number. Check your number or try again.');
       } else {
         setError(msg || 'Could not send OTP right now. Please try again.');
       }
