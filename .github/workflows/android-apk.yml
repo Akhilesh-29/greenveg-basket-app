@@ -125,3 +125,13 @@ jobs:
           body: Direct 1-tap APK download for Android phones (Build ${{ github.run_number }}).
           files: android/app/build/outputs/apk/release/app-release.apk
           make_latest: true
+
+      - name: Upload APK to Firebase App Distribution
+        if: ${{ github.ref == 'refs/heads/main' && secrets.FIREBASE_APP_ID != '' && secrets.FIREBASE_CREDENTIAL_FILE_CONTENT != '' }}
+        uses: wzieba/Firebase-Distribution-Github-Action@v1
+        with:
+          appId: ${{ secrets.FIREBASE_APP_ID }}
+          serviceCredentialsFileContent: ${{ secrets.FIREBASE_CREDENTIAL_FILE_CONTENT }}
+          groups: testers
+          file: android/app/build/outputs/apk/release/app-release.apk
+          releaseNotes: Customer App Build ${{ github.run_number }} (${{ github.sha }})
