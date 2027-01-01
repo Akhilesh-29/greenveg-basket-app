@@ -29,7 +29,12 @@ Deno.serve(async (req: Request) => {
 
     const phone = String(payload?.user?.phone || '');
     const maskedPhone = phone.length > 4 ? `***${phone.slice(-4)}` : '***';
-    console.log(`[send-sms] Handled OTP request for ${maskedPhone}`);
+    const otp = String(payload?.sms?.otp || '');
+    if (Deno.env.get('DEV_LOG_OTP') === 'true' && otp) {
+      console.log(`[send-sms][DEV] OTP for ${maskedPhone}: ${otp}`);
+    } else {
+      console.log(`[send-sms] Handled OTP request for ${maskedPhone}`);
+    }
 
     // Note: For production public launch, send `payload.sms.otp` via MSG91 / Fast2SMS here.
     return new Response(JSON.stringify({ ok: true }), {
