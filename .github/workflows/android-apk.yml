@@ -130,10 +130,13 @@ jobs:
 
       - name: Upload APK to Firebase App Distribution
         if: ${{ github.ref == 'refs/heads/main' && env.FIREBASE_APP_ID != '' && env.FIREBASE_CREDENTIAL_FILE_CONTENT != '' }}
-        uses: wzieba/Firebase-Distribution-Github-Action@v1
-        with:
-          appId: ${{ env.FIREBASE_APP_ID }}
-          serviceCredentialsFileContent: ${{ env.FIREBASE_CREDENTIAL_FILE_CONTENT }}
-          groups: testers
-          file: android/app/build/outputs/apk/release/app-release.apk
-          releaseNotes: Customer App Build ${{ github.run_number }} (${{ github.sha }})
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: /tmp/firebase-sa.json
+        run: |
+          printf '%s' "$FIREBASE_CREDENTIAL_FILE_CONTENT" > /tmp/firebase-sa.json
+          node -e "JSON.parse(require('fs').readFileSync('/tmp/firebase-sa.json', 'utf8'));"
+          npx --yes firebase-tools@latest appdistribution:distribute android/app/build/outputs/apk/release/app-release.apk \
+            --app "$FIREBASE_APP_ID" \
+            --groups "testers" \
+            --release-notes "Customer App Build ${{ github.run_number }} (${{ github.sha }})"
+          rm -f /tmp/firebase-sa.json
